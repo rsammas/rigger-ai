@@ -45,6 +45,12 @@ From the author's project handoff:
 
 This produced `.github/workflows/ci.yml`. The handoff's later steps (branch protection, staging, deploys) are not built yet.
 
+### 4. Standing requirement (2026-12-29)
+
+> ensure this project remains 100% compatible with the initial requirements of the cloudflare prompt. here it is again:
+
+The author then repeated the assignment quoted in prompt 1. No code changed for this prompt.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).
