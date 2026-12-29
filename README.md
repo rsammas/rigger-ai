@@ -48,6 +48,8 @@ npm run build && npm run test:e2e   # production bundle in the local runtime wit
 
 The end-to-end test covers the workflow, chat-driven updates, persistence, workspace isolation, read-only client state and model outages. It uses a stand-in for Workers AI, so it does not measure the quality of Llama's answers.
 
+GitHub Actions runs all of these checks on every pull request (`.github/workflows/ci.yml`).
+
 ## Try it
 
 Enter an 8+, men, open, club, Smoothie blade, current spread 85, inboard 115, length 376, 2k of 6:30. Press **Recommend rigging**. Then type "The load felt heavy today" in the chat.
