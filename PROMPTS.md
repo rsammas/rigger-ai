@@ -35,6 +35,22 @@ This project was built with AI assistance (Claude, through Claude Code).
 
 The architecture, rigging rules, code and tests were produced by the AI from these two prompts. Add any later prompts below.
 
+### 3. Continuous integration (2026-12-29)
+
+From the author's project handoff:
+
+> Read this handoff and the rigger-ai repo, then set up the continuous delivery loop below. Start with step 1 as a pull request.
+>
+> 1. CI on every pull request: npm ci, typecheck, test, build, test:e2e. Needs no Cloudflare credentials.
+
+This produced `.github/workflows/ci.yml`. The author then protected `main` in GitHub so that a pull request with passing CI is required (the handoff's step 2). Staging and deploys are not built yet.
+
+### 4. Standing requirement (2026-12-29)
+
+> ensure this project remains 100% compatible with the initial requirements of the cloudflare prompt. here it is again:
+
+The author then repeated the assignment quoted in prompt 1. No code changed for this prompt.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).
