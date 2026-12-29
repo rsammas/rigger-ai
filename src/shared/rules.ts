@@ -102,7 +102,7 @@ export function recommend(p: Profile): Recommendation {
     note("Crew cannot reach full stroke length", `${spreadName} -${strokeStep}, inboard -1, length -3`, strokeBasis, "nolteSweep");
   } else if (p.stroke === "long") {
     spreadShift += strokeStep;
-    note("Stroke too long to reach race rate", `${spreadName} +${strokeStep}, inboard +1`, strokeBasis, "nolteSweep");
+    note("Long stroke is holding the rate down", `${spreadName} +${strokeStep}, inboard +1`, strokeBasis, "nolteSweep");
   }
   if (p.load === "heavy") {
     lengthShift -= 1;
@@ -115,9 +115,9 @@ export function recommend(p: Profile): Recommendation {
     // Nolte gives this for skilled masters crews only.
     if (p.age === "masters" && (p.technique === "solid" || p.technique === "advanced")) {
       lengthShift -= 1;
-      note("Skilled masters crew cannot finish the piece strongly", "length -1 (shorter outboard)", "published direction", "nolteSweep");
+      note("Experienced masters crew fades before the line", "length -1 (shorter outboard)", "published direction", "nolteSweep");
     } else {
-      warnings.push("Fading: the oars were not shortened. Volker Nolte suggests that only for skilled masters crews.");
+      warnings.push("Oar length was left alone despite the late fade. Volker Nolte's advice to shorten applies to experienced masters crews.");
     }
   }
 
@@ -147,7 +147,7 @@ export function recommend(p: Profile): Recommendation {
     inboardShift += 1;
     note("Headwind expected", "inboard +1 with clamps (practise with them first)", "published direction", "nolteSweep");
   } else if (p.conditions === "tailwind") {
-    warnings.push("Tailwind: leave the oars alone. Reach a little longer, or move foot stretchers one setting toward the stern, and practise it first.");
+    warnings.push("Tailwind: keep the oars as they are. Have the crew take a longer catch, or shift their feet one notch sternward. Try either in training before race day.");
   }
 
   spread += spreadShift;
@@ -221,7 +221,7 @@ export function recommend(p: Profile): Recommendation {
   }
   if (scull) warnings.push("Scull height is for the starboard oarlock. Keep a 1 cm difference between the two sides.");
   if (!scull && p.blade === "comp") {
-    warnings.push("Comp blade: Volker Nolte says research on its sweep lengths is limited, so follow them carefully.");
+    warnings.push("Comp blade: Volker Nolte treats its sweep lengths as less proven than those for other blades, so test them on the water.");
   }
 
   // 6. Shell and rigger notes. Manufacturer specs are never guessed.
