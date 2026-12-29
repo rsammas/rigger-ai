@@ -38,6 +38,10 @@ npm run dev        # http://localhost:5173
 npm run deploy     # publishes to <name>.<your-subdomain>.workers.dev
 ```
 
+## Staging
+
+`npm run deploy:staging` publishes a separate Worker, `cf-ai-rowing-rigger-staging`, with its own stored data and its own workflow, `rigging-workflow-staging`. It still calls Workers AI on your account. `npm run deploy` publishes production.
+
 ## Test it (no account needed)
 
 ```sh
