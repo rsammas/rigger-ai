@@ -93,6 +93,14 @@ This added the scoring, alert and Dependabot files described in `docs/FEEDBACK.m
 
 This added `src/shared/sources.ts` and the citations shown in the app and README. No rigging numbers changed.
 
+### 10. Chat bugs found by the scoring run (2026-12-29)
+
+The first scoring run against real Llama failed three checks. Asked "Should I fix the three chat bugs?", the author answered:
+
+> yes
+
+This added `src/shared/reports.ts`, a reply for a repeated load report, and tests.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).

@@ -25,7 +25,7 @@ browser ── WebSocket ──> RiggingAgent (Durable Object: state, chat, hist
                            3. save       (back to the agent, idempotent)
 ```
 
-**The model never produces rigging numbers.** Rules in code do that, so results are repeatable and testable. Llama explains them, answers questions, and turns statements such as "the load felt heavy today" into a structured update. An extracted number is accepted only if it appears in the coach's message, and every accepted change is shown in the chat.
+**The model never produces rigging numbers.** Rules in code do that, so results are repeatable and testable. Llama explains them, answers questions, and turns statements such as "the load felt heavy today" into a structured update. Code, not the model, decides what counts as a report: questions, hypotheticals and requests change nothing, and plain load and 2k reports are read directly (`src/shared/reports.ts`). The model reads the rest. An extracted number is accepted only if it appears in the coach's message, and every accepted change is shown in the chat.
 
 ## Run it
 

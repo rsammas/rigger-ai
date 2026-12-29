@@ -99,6 +99,12 @@ try {
   await until(() => a.state.messages.at(-1).text.startsWith("Updated:"), "result posted to chat");
   ok("a chat message updates the crew and reruns the workflow");
 
+  await gap();
+  await a.client.call("chat", ["It still feels heavy"]);
+  await until(() => /already recorded as heavy/.test(a.state.messages.at(-1).text), "repeat reply");
+  assert.equal(a.state.history.length, 2);
+  ok("a repeated load report is answered without a rerun");
+
   a.client.setState({ ...a.state, profile: null });
   await sleep(500);
   const b = connect(id);

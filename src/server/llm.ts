@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { plainReport, statements } from "../shared/reports";
 import { currentSchema, parseErgList, profileSchema, type ChatMessage, type Profile, type Recommendation } from "../shared/types";
 
 export const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -134,18 +135,44 @@ export function guardChanges(raw: unknown, message: string, profile: Profile): C
 }
 
 export async function extractChanges(ai: Llm, message: string, profile: Profile): Promise<Changes> {
-  const raw = await run(ai, {
-    messages: [
-      {
-        role: "system",
-        content:
-          "Extract only facts the coach states as new information about the crew or boat. A question or a hypothetical is not new information. Return {} when there is nothing new.",
-      },
-      { role: "user", content: message },
-    ],
-    response_format: { type: "json_schema", json_schema: EXTRACT_SCHEMA },
-    max_tokens: 300,
-    temperature: 0,
-  });
-  return guardChanges(raw, message, profile);
+  const said = statements(message).text;
+  if (!said) return {};
+
+  let changes: Changes = {};
+  try {
+    const raw = await run(ai, {
+      messages: [
+        {
+          role: "system",
+          content:
+            "Extract only facts the coach states as new information about the crew or boat. A question or a hypothetical is not new information. Return {} when there is nothing new.",
+        },
+        { role: "user", content: said },
+      ],
+      response_format: { type: "json_schema", json_schema: EXTRACT_SCHEMA },
+      max_tokens: 300,
+      temperature: 0,
+    });
+    changes = guardChanges(raw, said, profile);
+  } catch (error) {
+    console.error("extraction failed", error);
+  }
+
+  const plain = plainReport(said);
+  if (plain.load) {
+    delete changes.load;
+    if (plain.load !== profile.load) changes.load = plain.load;
+  }
+  if (plain.erg2k) {
+    delete changes.erg2k;
+    if (plain.erg2k !== profile.erg2k) changes.erg2k = plain.erg2k;
+  }
+  return changes;
+}
+
+/** The load the coach reports again, when the message says nothing else that needs an answer. */
+export function repeatedLoad(message: string, profile: Profile): "heavy" | "light" | null {
+  const { text, all } = statements(message);
+  const { load } = plainReport(text);
+  return all && load && load === profile.load ? load : null;
 }
