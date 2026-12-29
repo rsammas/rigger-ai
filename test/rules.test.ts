@@ -123,3 +123,34 @@ describe("chat updates are guarded against model mistakes", () => {
     expect(guardChanges("sorry, I cannot", "x", base)).toEqual({});
   });
 });
+
+describe("follows Nolte where the app used to differ", () => {
+  const masters = { age: "masters", technique: "solid" } as const;
+  it("shortens for fading only for skilled masters", () => {
+    expect(make({ ...masters, fade: true }).targets.length).toBe(make(masters).targets.length - 1);
+    for (const over of [{}, { age: "junior" }, { age: "masters", technique: "developing" }] as const) {
+      const rec = make({ ...over, fade: true });
+      expect(rec.targets.length).toBe(make(over).targets.length);
+      expect(rec.warnings.join(" ")).toContain("only for skilled masters");
+    }
+  });
+  it("starts heavyweight open men at 19, others at 17 or 16", () => {
+    expect(make({}).targets.height).toBe(19);
+    expect(make({ sex: "women" }).targets.height).toBe(17);
+    expect(make({ age: "masters" }).targets.height).toBe(17);
+    expect(make({ weightClass: "light" }).targets.height).toBe(16);
+  });
+  it("starts at 16 in a sweep boat built for a heavier crew, and leaves scull height alone", () => {
+    expect(make({ avgWeightKg: 70, hullMinKg: 80 }).targets.height).toBe(16);
+    expect(make({ boat: "1x", avgWeightKg: 70, hullMinKg: 80 }).targets.height).toBe(18);
+  });
+  it("gives a novice crew with light load more outboard and no extra spread", () => {
+    const rec = make({ technique: "novice", load: "light" });
+    expect(rec.targets).toMatchObject({ spread: 84, inboard: 114, length: 375 });
+    expect(make({ technique: "novice" }).targets.spread).toBe(85);
+  });
+  it("says how scull height is measured and flags the comp blade", () => {
+    expect(make({ boat: "1x" }).warnings.join(" ")).toContain("1 cm difference");
+    expect(make({ blade: "comp" }).warnings.join(" ")).toContain("limited");
+  });
+});

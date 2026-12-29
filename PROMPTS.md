@@ -101,6 +101,12 @@ The first scoring run against real Llama failed three checks. Asked "Should I fi
 
 This added `src/shared/reports.ts`, a reply for a repeated load report, and tests.
 
+### 11. Follow Nolte (2026-12-29)
+
+> Nolte knows his stuff. trust anything he says unless there is strong evidence against it
+
+This changed `src/shared/rules.ts` where the app differed from Volker Nolte's articles: fading, sweep height, height in an oversized boat, and novice crews with a light load.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).
