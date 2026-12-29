@@ -1,6 +1,6 @@
 import { Agent, callable, type Connection } from "agents";
 import { profileSchema, type AgentState, type ChatMessage, type HistoryItem, type Profile, type Recommendation } from "../shared/types";
-import { answer, extractChanges, type Changes } from "./llm";
+import { answer, extractChanges, repeatedLoad } from "./llm";
 
 const MAX_MESSAGES = 40;
 const MIN_GAP_MS = 1500;
@@ -108,12 +108,7 @@ export class RiggingAgent extends Agent<Env, AgentState> {
 
     const { profile } = this.state;
     if (profile) {
-      let changes: Changes = {};
-      try {
-        changes = await extractChanges(this.env.AI, text, profile);
-      } catch (error) {
-        console.error("extraction failed", error);
-      }
+      const changes = await extractChanges(this.env.AI, text, profile);
       if (Object.keys(changes).length) {
         const next = profileSchema.safeParse({ ...profile, ...changes, current: { ...profile.current, ...changes.current } });
         if (next.success) {
@@ -122,6 +117,18 @@ export class RiggingAgent extends Agent<Env, AgentState> {
           await this.startRun(next.data, true);
           return;
         }
+      }
+      // The same report again gives the same numbers, so ask for what has changed instead of guessing.
+      const again = repeatedLoad(text, profile);
+      const { recommendation } = this.state;
+      if (!Object.keys(changes).length && again && recommendation) {
+        const t = recommendation.targets;
+        this.say({
+          id: crypto.randomUUID(),
+          role: "assistant",
+          text: `Load is already recorded as ${again}, so the numbers stay at spread/span ${t.spread}, inboard ${t.inboard}, length ${t.length} cm. If you have made that change and it still feels ${again}, tell me what is on the boat now (spread or span, inboard and length) and I will work from those.`,
+        });
+        return;
       }
     }
 
