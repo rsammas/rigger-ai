@@ -77,6 +77,16 @@ Steps 4 and 5 of the author's project handoff, started by the project's coordina
 
 This added `.github/workflows/deploy.yml`, `test/smoke.mjs` and `docs/DEPLOY.md`. The secrets are the author's to add; nothing was deployed.
 
+### 8. Feedback into the loop (2026-12-29)
+
+Step 6 of the author's project handoff:
+
+> seems like it worked. proceed  to step 6
+>
+> 6. Feed back into the loop: a small set of sample questions to score Llama's answers, alerts on workflow failures, dependency update pull requests.
+
+This added the scoring, alert and Dependabot files described in `docs/FEEDBACK.md`.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).
