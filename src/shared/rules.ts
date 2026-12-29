@@ -89,7 +89,8 @@ export function recommend(p: Profile): Recommendation {
   const strokeStep = scull ? 2 : 1;
   const spreadName = scull ? "span" : "spread";
   const inboardPerSpread = scull ? 0.5 : 1;
-  if (p.technique === "novice") {
+  // Nolte: a novice crew that has trouble loading the blades needs more outboard (added below), not more spread.
+  if (p.technique === "novice" && p.load !== "light") {
     spreadShift += 1;
     note("Novice technique", `${spreadName} +1, inboard +${inboardPerSpread}`, "published direction", "rowingNz", "waikato");
   }
@@ -111,8 +112,13 @@ export function recommend(p: Profile): Recommendation {
     note("Load feels light", "length +1 (longer outboard)", "published direction", "nolteSweep");
   }
   if (p.fade && p.load !== "heavy") {
-    lengthShift -= 1;
-    note("Crew fades and cannot finish the piece", "length -1 (shorter outboard)", "published direction", "nolteSweep");
+    // Nolte gives this for skilled masters crews only.
+    if (p.age === "masters" && (p.technique === "solid" || p.technique === "advanced")) {
+      lengthShift -= 1;
+      note("Skilled masters crew cannot finish the piece strongly", "length -1 (shorter outboard)", "published direction", "nolteSweep");
+    } else {
+      warnings.push("Fading: the oars were not shortened. Volker Nolte suggests that only for skilled masters crews.");
+    }
   }
 
   // 3. Strength from erg scores. On-water load feel outranks the erg.
@@ -205,7 +211,18 @@ export function recommend(p: Profile): Recommendation {
   // 5. Height above the lowest point of the seat.
   let height: number;
   if (scull) height = p.weightClass === "light" ? 17 : 18;
-  else height = p.weightClass === "light" ? 16 : men && p.age === "open" ? 18 : 17;
+  else {
+    height = p.weightClass === "light" ? 16 : men && p.age === "open" ? 19 : 17;
+    const hullTooBig = p.avgWeightKg !== undefined && p.hullMinKg !== undefined && p.avgWeightKg < p.hullMinKg;
+    if (hullTooBig && height > 16) {
+      height = 16;
+      note("Boat is built for a heavier crew", "starting height 16", "published", "nolteSweep");
+    }
+  }
+  if (scull) warnings.push("Scull height is for the starboard oarlock. Keep a 1 cm difference between the two sides.");
+  if (!scull && p.blade === "comp") {
+    warnings.push("Comp blade: Volker Nolte says research on its sweep lengths is limited, so follow them carefully.");
+  }
 
   // 6. Shell and rigger notes. Manufacturer specs are never guessed.
   const hull = [p.shellMake, p.shellModel].filter(Boolean).join(" ") || "this shell";
@@ -213,7 +230,7 @@ export function recommend(p: Profile): Recommendation {
     warnings.push(`Crew averages ${p.avgWeightKg} kg, above the ${p.hullMaxKg} kg you entered for ${hull}. It will sit low: check height on the water and expect to raise the oarlocks.`);
   }
   if (p.avgWeightKg !== undefined && p.hullMinKg !== undefined && p.avgWeightKg < p.hullMinKg) {
-    warnings.push(`Crew averages ${p.avgWeightKg} kg, below the ${p.hullMinKg} kg you entered for ${hull}. It will sit high: check height on the water and expect to lower the oarlocks.`);
+    warnings.push(`Crew averages ${p.avgWeightKg} kg, below the ${p.hullMinKg} kg you entered for ${hull}. It will sit high: check height on the water${scull ? " and expect to lower the oarlocks" : ""}.`);
   }
   if (p.hullMaxKg === undefined && p.hullMinKg === undefined) {
     warnings.push(`Add the weight range for ${hull} (maker's plate or spec sheet) to check hull fit.`);

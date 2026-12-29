@@ -84,9 +84,11 @@ Each adjustment in the UI is labelled. These need a coach's judgment:
 - Reference 2k times used to judge crew strength (`REFERENCE_2K`, plus offsets for juniors, masters and lightweights)
 - 1 cm of oar length for each 6% of erg power above or below the reference, capped at 2 cm
 - Junior crews get 2 cm shorter oars than the same level of open crew
-- Heavyweight open men start at 18 cm height
+- Treating openweight open-age men as Nolte's “heavyweight men” (19 cm sweep height)
+- Shorter sculls for women, and longer ones for doubles and quads: Nolte's scull article gives one length per blade and level, so these come from Rowing NZ and Sykes
 - The 1 cm step for load and fading (the source gives the direction only), and scaling the stroke-length steps to sculling
-- Applying the fading change to every crew; the source suggests it for skilled masters crews
+- Counting a masters crew with solid or advanced technique as “skilled”
+- Where Volker Nolte and another source differ, the app follows Nolte
 - When load or stroke length is reported, the target is moved away from the **current** rig, not only from the baseline
 
 ## Limits
