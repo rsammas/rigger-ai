@@ -1,0 +1,3 @@
+- When asked to process submissions or to overrule a decision on a feature document, follow `development/PROCESS.md`.
+- The app must keep meeting the Cloudflare assignment: an LLM, workflow or coordination, chat or voice input, memory or state, and prompt history in `PROMPTS.md`.
+- Rigging numbers come only from tested rules in `src/shared/rules.ts`. The model explains them and never produces them.
