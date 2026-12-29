@@ -51,17 +51,13 @@ This produced `.github/workflows/ci.yml`. The author then protected `main` in Gi
 
 The author then repeated the assignment quoted in prompt 1. No code changed for this prompt.
 
-### 4. Feature submissions (2026-12-29)
+### 5. Feature submissions (2026-12-29)
 
 > develop a system where I can put documents in a subfolder folder named "development/submissions" then they are  processed for development into new features, then are put in either "development/deployed" for features added  or  "development/declined" if its not added. use your best judgement for if to add or not add features, I can override your decision, though. when something is being developed but not done yet on it lives in "development/processing".
 >
 > after you do any initial development, ensure you debug and make fixes, run a security audit and make fixes. move something to production only when there are no bugs and there are no security issues with the code
 
-### 5. Standing requirement (2026-12-29)
-
-> ensure this project remains 100% compatible with the initial requirements of the cloudflare prompt.
-
-The message repeated the assignment text quoted in prompt 1. These two produced `development/`, `scripts/submissions.mjs` and their tests. Features built from submitted documents are logged below, each naming its document.
+This produced `development/`, `scripts/submissions.mjs` and their tests. Features built from submitted documents are logged below, each naming its document.
 
 ## Prompts the app sends to Llama 3.3
 

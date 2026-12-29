@@ -6,7 +6,12 @@ This repository is public, so anything you submit is public too. Leave out names
 
 ## Submit a document
 
-On GitHub, open `development/submissions`, choose **Add file**, then **Upload files**, and commit to `main`. Any file type Claude can read works (Markdown, text, PDF, Word, images). One feature per file is easiest to decide on. Then ask Claude in the Rigger AI project to process your submissions.
+Either way works:
+
+- **In the chat:** attach the document in the Rigger AI project and ask Claude to add it to the submissions and process it.
+- **On GitHub:** open `development/submissions`, choose **Add file**, then **Upload files**. `main` is protected, so GitHub puts the file on a new branch with a pull request. Merge that once its checks pass, then ask Claude to process your submissions.
+
+Any file type Claude can read works (Markdown, text, PDF, Word, images). One feature per file is easiest to decide on.
 
 ## Where a document is
 
