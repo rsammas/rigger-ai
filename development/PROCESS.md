@@ -41,12 +41,21 @@ Otherwise decline it, and say which point failed and what would change the answe
 
 ### Merging
 
-The owner allowed this on 2026-12-29: Claude may merge a finished feature without asking. Merge only when all of these hold, and otherwise ask the owner:
+The owner allowed this on 2026-12-29: Claude may merge a finished feature without asking, and leaves the choice to add or decline to Claude, with the owner able to overrule it afterwards.
+
+A finished feature is merged only when all of these hold, and otherwise ask the owner:
 
 - `deploy` succeeded, the pull request's `checks` run is green on its latest commit, and no bug or security finding is open.
 - The owner added the document.
 - The pull request does not change this file, `CLAUDE.md`, `.claude/`, `scripts/submissions.mjs`, `.github/`, `wrangler.jsonc`, `package.json`, the dependencies or an existing test.
-- It builds a feature. Declines and removals wait for the owner.
+
+A decline is merged without waiting when all of these hold:
+
+- The owner added the document, and it is not an override or a removal.
+- The pull request only moves documents into `development/declined/` and writes their records. It changes nothing else.
+- Its `checks` run is green on its latest commit.
+
+After merging a decline, tell the owner each document's reason and that they can overrule it. Removals wait for the owner. So does a pull request the owner closed, or anything you are unsure the owner added.
 
 This does not allow pushing to `main` directly, changing Cloudflare or GitHub settings, or deploying by hand. A merge can release to staging (`docs/DEPLOY.md`), but production waits for the owner's approval in GitHub: never give that approval yourself. If merging would itself start a release to production, ask the owner first.
 

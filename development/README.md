@@ -1,6 +1,6 @@
 # Feature submissions
 
-Put a document that describes a feature into [`submissions/`](submissions). Claude reads it, decides whether to add it, builds it, tests it, reviews its security and opens a pull request. **Claude merges a finished feature itself** once the checks and the security review pass. You merge declines, removals and anything that touches the pipeline's own rules, settings or dependencies ([the full conditions](PROCESS.md#merging)).
+Put a document that describes a feature into [`submissions/`](submissions). Claude reads it, decides whether to add it, builds it, tests it, reviews its security and opens a pull request. **Claude merges a finished feature itself** once the checks and the security review pass. It also records a declined document without waiting, and tells you why, so you can overrule it. You merge removals and anything that touches the pipeline's own rules, settings or dependencies ([the full conditions](PROCESS.md#merging)).
 
 This repository is public, so anything you submit is public too. Leave out names, contacts and passwords.
 
