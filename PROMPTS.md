@@ -57,6 +57,8 @@ The author then repeated the assignment quoted in prompt 1. No code changed for 
 >
 > after you do any initial development, ensure you debug and make fixes, run a security audit and make fixes. move something to production only when there are no bugs and there are no security issues with the code
 
+The author then allowed Claude to merge finished features without asking, once tests and a security review pass, and chose a daily check over an API key to start processing.
+
 This produced `development/`, `scripts/submissions.mjs` and their tests. Features built from submitted documents are logged below, each naming its document.
 
 ## Prompts the app sends to Llama 3.3
