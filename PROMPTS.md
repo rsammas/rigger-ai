@@ -1,0 +1,40 @@
+# Prompt history
+
+This project was built with AI assistance (Claude, through Claude Code).
+
+## Prompts used to build it
+
+### 1. Author's request (2026-12-29)
+
+> We plan to fast track candidates who complete an assignment to build a type of [AI-powered application](https://agents.cloudflare.com/) on Cloudflare. An AI-powered application should include the following components:
+>
+> * LLM (recommend using Llama 3.3 on Workers AI), or an external LLM of your choice
+> * Workflow / coordination (recommend using Workflows, Workers or Durable Objects)
+> * User input via chat or voice (recommend using Pages or Realtime)
+> * Memory or state
+>
+> Find additional documentation [here](https://developers.cloudflare.com/agents/).
+> Note: AI-assisted coding is encouraged, but you have to submit prompt history.
+>
+> help me do this. here's my idea:
+> an AI based tool that allows rowing coaches to figure out the proper rigging numbers for their crews. consider the following input factors:
+> boat size/type
+> shell design (make/model of boat)
+> rigger type
+> Oar type
+>
+> Current rigging numbers
+>
+> strength of crew: erg data, subjective metrics, etc.
+>
+> Create a subprocess to handle this work, and loop me in on any blockers
+
+### 2. Task brief written by a coordinating AI agent from that request
+
+> Build an AI-powered rowing rigging advisor that meets the Cloudflare assignment requirements in the message: an LLM (Workers AI Llama 3.3 preferred, or an external LLM), workflow or coordination (Workflows, Workers, or Durable Objects), chat or voice input (Pages or Realtime), and memory or state. Inputs: boat size and type, shell make and model, rigger type, oar type, current rigging numbers, and crew strength from erg data and subjective metrics. Keep the prompt history, since the assignment requires it. Raise any blocker, such as missing account access or unclear rigging rules, with Roman in the thread.
+
+The architecture, rigging rules, code and tests were produced by the AI from these two prompts. Add any later prompts below.
+
+## Prompts the app sends to Llama 3.3
+
+These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).

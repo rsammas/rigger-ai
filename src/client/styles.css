@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.4; }
+body { margin: 0; }
+main { max-width: 68rem; margin: 0 auto; padding: 1rem; }
+h1 { margin-bottom: 0; }
+.columns { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
+fieldset { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; margin: 0 0 1rem; min-width: 0; }
+label { display: flex; flex-direction: column; font-size: .85rem; gap: .2rem; min-width: 0; }
+input, select, textarea, button { font: inherit; padding: .4rem; min-width: 0; }
+.wide, .check { grid-column: 1 / -1; }
+.check { flex-direction: row; align-items: center; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; }
+dl div { border: 1px solid #8886; border-radius: .4rem; padding: .5rem; }
+dt { font-size: .8rem; opacity: .7; }
+dd { margin: 0; font-size: 1.2rem; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid #8886; padding: .3rem; text-align: left; }
+.muted { opacity: .7; font-size: .9rem; }
+.tag { font-size: .75rem; border: 1px solid #8886; border-radius: 1rem; padding: 0 .4rem; white-space: nowrap; }
+.warnings li { color: light-dark(#8a4b00, #ffc266); }
+.error { color: light-dark(#a40000, #ff8a80); }
+.pre { white-space: pre-wrap; }
+.chat { max-height: 22rem; overflow-y: auto; }
+.chat p { padding: .5rem .7rem; border-radius: .5rem; background: #8882; }
+.chat p.user { margin-left: 3rem; }
+.send { display: flex; gap: .5rem; }
+.send input { flex: 1; }
+.link { background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }
