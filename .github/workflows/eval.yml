@@ -1,0 +1,28 @@
+name: Score Llama answers
+
+# Weekly, and on demand. Uses the public staging address, so it needs no secrets.
+on:
+  schedule:
+    - cron: "23 14 * * 1" # Mondays, 14:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    if: github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/eval.mjs "$STAGING_URL"
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL || 'https://cf-ai-rowing-rigger-staging.rsammas.workers.dev' }}
