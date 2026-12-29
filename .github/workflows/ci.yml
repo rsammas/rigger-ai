@@ -31,3 +31,6 @@ jobs:
       - run: npm run build
       # Uses a stand-in for Workers AI, so no Cloudflare credentials are needed.
       - run: npm run test:e2e
+      # The environment is fixed at build time, so staging gets its own build and run.
+      - run: npm run build:staging
+      - run: npm run test:e2e

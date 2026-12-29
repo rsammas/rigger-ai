@@ -51,6 +51,14 @@ This produced `.github/workflows/ci.yml`. The author then protected `main` in Gi
 
 The author then repeated the assignment quoted in prompt 1. No code changed for this prompt.
 
+### 5. Staging environment (2026-12-29)
+
+Step 3 of the author's project handoff, started by the project's coordinating AI agent:
+
+> Add a staging environment with its own Worker name and its own Workflow name.
+
+This added the `staging` environment in `wrangler.jsonc`. Nothing was deployed.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).

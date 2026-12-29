@@ -9,5 +9,15 @@
   "durable_objects": { "bindings": [{ "name": "RiggingAgent", "class_name": "RiggingAgent" }] },
   "workflows": [{ "name": "rigging-workflow", "binding": "RIGGING_WORKFLOW", "class_name": "RiggingWorkflow" }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RiggingAgent"] }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Staging is a separate Worker, so it gets its own Durable Object data. Bindings are not inherited from
+  // above, so repeat every one here. Workflow names are shared across the account, so staging needs its own.
+  "env": {
+    "staging": {
+      "name": "cf-ai-rowing-rigger-staging",
+      "ai": { "binding": "AI" },
+      "durable_objects": { "bindings": [{ "name": "RiggingAgent", "class_name": "RiggingAgent" }] },
+      "workflows": [{ "name": "rigging-workflow-staging", "binding": "RIGGING_WORKFLOW", "class_name": "RiggingWorkflow" }]
+    }
+  }
 }
