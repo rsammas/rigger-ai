@@ -25,3 +25,5 @@ th, td { border-bottom: 1px solid #8886; padding: .3rem; text-align: left; }
 .send { display: flex; gap: .5rem; }
 .send input { flex: 1; }
 .link { background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }
+.source { display: block; font-size: .75rem; opacity: .8; }
+footer { border-top: 1px solid #8886; margin-top: 1.5rem; font-size: .9rem; overflow-wrap: anywhere; }

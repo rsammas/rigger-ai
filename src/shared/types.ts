@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SourceId } from "./sources";
 
 export const BOATS = ["1x", "2x", "4x", "2-", "4-", "4+", "8+"] as const;
 export const BLADES = ["comp", "smoothie", "fat"] as const;
@@ -68,6 +69,7 @@ export interface Adjustment {
   effect: string;
   // "published direction": a source says which way to move; the size of the step is this app's choice.
   basis: "published" | "published direction" | "app assumption";
+  sources?: SourceId[]; // absent on recommendations saved before sources were recorded
 }
 
 export interface Recommendation {

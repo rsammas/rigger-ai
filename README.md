@@ -66,10 +66,16 @@ Put a document describing a feature into [`development/submissions/`](developmen
 
 ## Where the rigging numbers come from
 
-- Sweep spread, inboard and oar length starting points: Volker Nolte, [A primer on sweep rigging numbers](https://www.rowingnews.com/a-primer-on-sweep-rigging-numbers/)
-- Sculling span, inboard and length: [Rigging numbers for scullers](https://www.rowingnews.com/rigging-numbers-for-scullers/)
-- Cross-checks and offsets for doubles, quads and women scullers: [Rowing NZ rigging table](https://rowingnz.kiwi/wp-content/uploads/2025/11/Rigging-table.pdf), [World Rowing intermediate rigging](https://worldrowing.com/wp-content/uploads/2020/12/Level3%EA%9E%89Chapter1%EA%9E%89IntermediateRigging_English.pdf), [Sykes standard measurements](https://cdn.shopify.com/s/files/1/1096/2066/files/Standard_Rigging_Measurements.pdf)
-- Pitch range: [Concept2 rigging](https://concept2.com.au/node/87)
+The app restates facts and numbers from these publications in its own words and code. Their publishers have not reviewed or endorsed it. The same list is shown in the app (`src/shared/sources.ts`), and each adjustment links to the source behind it.
+
+- Volker Nolte, Rowing News, [A primer on sweep rigging numbers](https://www.rowingnews.com/a-primer-on-sweep-rigging-numbers/): sweep spread, inboard, oar length and height, and the changes for load, stroke length, fading and wind
+- Volker Nolte, Rowing News, [Rigging numbers for scullers](https://www.rowingnews.com/rigging-numbers-for-scullers/): sculling span, inboard, oar length and height
+- Rowing New Zealand, [Rigging table](https://rowingnz.kiwi/wp-content/uploads/2025/11/Rigging-table.pdf): length differences for doubles, quads and women scullers, and a wider spread for weaker technique
+- Sykes Racing, [Standard rigging measurements](https://cdn.shopify.com/s/files/1/1096/2066/files/Standard_Rigging_Measurements.pdf): shorter oars for junior, lightweight and women's crews
+- Waikato Rowing Association and Laszlo Boats NZ, [The Kiwi Guide to Rigging](https://www.rowingwaikato.co.nz/site_files/18704/upload_files/blog/TheKiwiGuidetoRigging.pdf?dl=1): lighter gearing for novices
+- World Rowing, [Intermediate rigging](https://worldrowing.com/wp-content/uploads/2020/12/Level3%EA%9E%89Chapter1%EA%9E%89IntermediateRigging_English.pdf): cross-check of club sweep numbers
+- Concept2, [Oar rigging](https://concept2.com.au/node/87): pitch range and usual settings
+- Concept2, [Pace-to-watts calculator](https://concept2.com/training/watts-calculator): turning a 2k time into watts
 
 ### Choices made by this app, not by a source
 
@@ -79,7 +85,8 @@ Each adjustment in the UI is labelled. These need a coach's judgment:
 - 1 cm of oar length for each 6% of erg power above or below the reference, capped at 2 cm
 - Junior crews get 2 cm shorter oars than the same level of open crew
 - Heavyweight open men start at 18 cm height
-- The size of each step for load, stroke length and fading (the sources mostly give the direction only)
+- The 1 cm step for load and fading (the source gives the direction only), and scaling the stroke-length steps to sculling
+- Applying the fading change to every crew; the source suggests it for skilled masters crews
 - When load or stroke length is reported, the target is moved away from the **current** rig, not only from the baseline
 
 ## Limits

@@ -87,7 +87,13 @@ Step 6 of the author's project handoff:
 
 This added the scoring, alert and Dependabot files described in `docs/FEEDBACK.md`.
 
-### 9. Chat bugs found by the scoring run (2026-12-29)
+### 9. Research and cite rigging guidance (2026-12-29)
+
+> do some research and find rigging guidance online. look for blog posts, published websties, and also official documentation from national teams FISA collegiate programs and clubs that are available publicly for free, and i can legally incorporate their information into this tool. ensure we cite those sources, since our app is reliant on their information. i can grab anything that blocks an agent. just tell me how
+
+This added `src/shared/sources.ts` and the citations shown in the app and README. No rigging numbers changed.
+
+### 10. Chat bugs found by the scoring run (2026-12-29)
 
 The first scoring run against real Llama failed three checks. Asked "Should I fix the three chat bugs?", the author answered:
 
