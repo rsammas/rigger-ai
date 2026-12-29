@@ -23,7 +23,7 @@ Any file type Claude can read works (Markdown, text, PDF, Word, images). One fea
 | `declined/` | Not added |
 | `records/` | What was decided for each document, when, and why |
 
-"Deployed" means merged into `main`. There is no automatic release to Cloudflare yet, so run `npm run deploy` to publish it.
+"Deployed" means merged into `main`, which is not the same as live in production. Once you [switch deploys on](../docs/DEPLOY.md), a merge releases to staging by itself and to production after you approve it. Until then, run `npm run deploy` to publish it.
 
 ## Overrule a decision
 

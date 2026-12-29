@@ -1,0 +1,105 @@
+name: Deploy
+
+# Merge to main: deploy staging, smoke test it, wait for approval, deploy production.
+# Setup is in docs/DEPLOY.md. Nothing runs until the DEPLOY_ENABLED repository variable is "true".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # lets the guard job read the environment settings
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  guard:
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # GitHub creates a missing environment with no protection, so fail closed if the setup is incomplete.
+      - name: Check that the environments are protected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/production" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length')
+          if [ "$reviewers" -lt 1 ]; then
+            echo "::error::The production environment has no required reviewer. See docs/DEPLOY.md."
+            exit 1
+          fi
+          for name in staging production; do
+            limited=$(gh api "repos/$GITHUB_REPOSITORY/environments/$name" --jq '.deployment_branch_policy != null')
+            if [ "$limited" != "true" ]; then
+              echo "::error::The $name environment is not limited to main, so other branches could read its secrets. See docs/DEPLOY.md."
+              exit 1
+            fi
+          done
+
+  staging:
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    concurrency:
+      group: deploy-staging
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # main may hold a combination of merges that no pull request tested, so test again.
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:staging
+      - run: npm run test:e2e
+      - name: Deploy staging
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/deploy.ndjson
+      - name: Smoke test staging
+        run: node test/smoke.mjs "$RUNNER_TEMP/deploy.ndjson"
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production # waits here for a reviewer
+    steps:
+      # Approving an old run after a newer merge would roll production back.
+      - name: Check that this is still the latest main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::error::main has moved on to $latest. Approve the newer run instead."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:e2e
+      - name: Deploy production
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/deploy.ndjson
+      - name: Smoke test production
+        run: node test/smoke.mjs "$RUNNER_TEMP/deploy.ndjson"
