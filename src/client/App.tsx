@@ -1,5 +1,6 @@
 import { useAgent } from "agents/react";
 import { useState, type FormEvent } from "react";
+import { SOURCES, type SourceId } from "../shared/sources";
 import { BOATS, isScull, type AgentState, type Boat, type Profile, type Recommendation } from "../shared/types";
 
 function workspaceId(): string {
@@ -132,6 +133,28 @@ function CrewForm({ profile, busy, onSubmit }: { profile: Profile | null; busy: 
   );
 }
 
+function SourceLink({ id }: { id: SourceId }) {
+  const s = SOURCES[id];
+  return <a href={s.url} target="_blank" rel="noreferrer">{s.author}: {s.title}</a>;
+}
+
+function Sources() {
+  return (
+    <footer>
+      <h2>Sources</h2>
+      <p className="muted">
+        The rigging numbers rest on the work below, restated in our own words. These publishers have not reviewed or endorsed this app.
+        Anything marked “app assumption” is this app's own choice.
+      </p>
+      <ul>
+        {(Object.keys(SOURCES) as SourceId[]).map((id) => (
+          <li key={id}><SourceLink id={id} />. {SOURCES[id].usedFor}.</li>
+        ))}
+      </ul>
+    </footer>
+  );
+}
+
 function Result({ rec, explanation, scull }: { rec: Recommendation; explanation: string | null; scull: boolean }) {
   const t = rec.targets;
   const names = { spread: scull ? "Span" : "Spread", inboard: "Inboard", length: "Oar length", height: "Height", pitch: "Pitch" };
@@ -147,6 +170,9 @@ function Result({ rec, explanation, scull }: { rec: Recommendation; explanation:
       </dl>
       <p className="muted">
         Pitch can stay anywhere from 2 to 7° unless blade depth is a problem. Outboard {rec.outboard} cm, gearing {rec.gearing}. Crew {rec.crewWatts} W against a {rec.referenceWatts} W reference.
+      </p>
+      <p className="muted">
+        Starting numbers from <SourceLink id={scull ? "nolteScull" : "nolteSweep"} />.
       </p>
       {rec.changes.length > 0 && (
         <table>
@@ -169,7 +195,10 @@ function Result({ rec, explanation, scull }: { rec: Recommendation; explanation:
           <h3>Why it differs from the baseline</h3>
           <ul>
             {rec.adjustments.map((a) => (
-              <li key={a.reason}>{a.reason}: {a.effect} <span className="tag">{a.basis}</span></li>
+              <li key={a.reason}>
+                {a.reason}: {a.effect} <span className="tag">{a.basis}</span>
+                {a.sources?.map((id) => <span className="source" key={id}><SourceLink id={id} /></span>)}
+              </li>
             ))}
           </ul>
         </>
@@ -277,6 +306,7 @@ export function App() {
           </div>
         </div>
       )}
+      <Sources />
     </main>
   );
 }
