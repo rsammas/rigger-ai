@@ -60,7 +60,7 @@ The author then repeated the assignment quoted in prompt 1. No code changed for 
 The author then allowed Claude to merge finished features without asking, once tests and a security review pass, and chose a daily check over an API key to start processing.
 
 This produced `development/`, `scripts/submissions.mjs` and their tests. Features built from submitted documents are logged below, each naming its document.
-### 6 . Staging environment (2026-12-29)
+### 6. Staging environment (2026-12-29)
 
 Step 3 of the author's project handoff, started by the project's coordinating AI agent:
 
@@ -68,7 +68,7 @@ Step 3 of the author's project handoff, started by the project's coordinating AI
 
 This added the `staging` environment in `wrangler.jsonc`. Nothing was deployed.
 
-### 6. Deploy after merge (2026-12-29)
+### 7. Deploy after merge (2026-12-29)
 
 Steps 4 and 5 of the author's project handoff, started by the project's coordinating AI agent:
 

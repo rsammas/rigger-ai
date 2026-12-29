@@ -18,6 +18,8 @@ The secrets go in the environments, not the repository, so pull request runs can
 
 ## Approving
 
+Features that Claude merges itself from [`development/`](../development/README.md) follow the same path: they reach staging without asking you, then wait at production.
+
 Open the run under Actions and choose **Review deployments**. If `main` has moved on since, the older run refuses to deploy; approve the newest one.
 
 To stop all deploys, set `DEPLOY_ENABLED` to `false`.

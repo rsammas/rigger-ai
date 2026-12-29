@@ -48,7 +48,7 @@ The owner allowed this on 2026-12-29: Claude may merge a finished feature withou
 - The pull request does not change this file, `CLAUDE.md`, `.claude/`, `scripts/submissions.mjs`, `.github/`, `wrangler.jsonc`, `package.json`, the dependencies or an existing test.
 - It builds a feature. Declines and removals wait for the owner.
 
-This does not allow pushing to `main` directly, changing Cloudflare or GitHub settings, or deploying by hand. If merging would itself start a release to production, ask the owner first.
+This does not allow pushing to `main` directly, changing Cloudflare or GitHub settings, or deploying by hand. A merge can release to staging (`docs/DEPLOY.md`), but production waits for the owner's approval in GitHub: never give that approval yourself. If merging would itself start a release to production, ask the owner first.
 
 If a bug or security issue is still open, do not run `deploy`. Leave the document in `processing/` and report what is blocking it.
 
