@@ -1,7 +1,8 @@
 /**
  * Deterministic rigging rules. The LLM never produces numbers; it only explains these.
- * All lengths are in centimetres. Sources are listed in the README.
+ * All lengths are in centimetres. Sources are listed in ./sources.ts and the README.
  */
+import type { SourceId } from "./sources";
 import { isScull, parseErgList, type Adjustment, type Profile, type Recommendation, type Setting } from "./types";
 
 type Column = "international" | "national" | "club" | "masters";
@@ -46,8 +47,8 @@ export function recommend(p: Profile): Recommendation {
   const column: Column = p.age === "masters" ? "masters" : p.level;
   const adjustments: Adjustment[] = [];
   const warnings: string[] = [];
-  const note = (reason: string, effect: string, basis: Adjustment["basis"]) =>
-    adjustments.push({ reason, effect, basis });
+  const note = (reason: string, effect: string, basis: Adjustment["basis"], ...sources: SourceId[]) =>
+    adjustments.push({ reason, effect, basis, sources });
 
   const typical: Record<Setting, [number, number]> = scull
     ? { spread: [154, 166], inboard: [83, 92], length: [270, 294], height: [14, 22], pitch: [2, 7] }
@@ -60,22 +61,22 @@ export function recommend(p: Profile): Recommendation {
   if (scull) {
     if (!men) {
       length -= 1;
-      note("Women's sculling crew", "scull length -1", "published");
+      note("Women's sculling crew", "scull length -1", "published", "rowingNz", "sykes");
     }
     const boatOffset = p.boat === "4x" ? 2 : p.boat === "2x" ? 1 : 0;
     if (boatOffset) {
       length += boatOffset;
-      note(`Faster hull (${p.boat})`, `scull length +${boatOffset}`, "published");
+      note(`Faster hull (${p.boat})`, `scull length +${boatOffset}`, "published", "rowingNz");
     }
   }
   if (p.age === "junior") {
     length -= 2;
-    note("Junior crew", "length -2", "published direction");
+    note("Junior crew", "length -2", "published direction", "sykes");
   }
   if (p.weightClass === "light") {
     const cut = scull ? 1 : 2;
     length -= cut;
-    note("Lightweight crew", `length -${cut}`, "published");
+    note("Lightweight crew", `length -${cut}`, "published", ...(scull ? (["sykes"] as const) : (["sykes", "nolteSweep"] as const)));
   }
 
   // Span and spread move inboard with them: sweep = spread + 30, scull = span / 2 + 8.
@@ -90,26 +91,28 @@ export function recommend(p: Profile): Recommendation {
   const inboardPerSpread = scull ? 0.5 : 1;
   if (p.technique === "novice") {
     spreadShift += 1;
-    note("Novice technique", `${spreadName} +1, inboard +${inboardPerSpread}`, "published direction");
+    note("Novice technique", `${spreadName} +1, inboard +${inboardPerSpread}`, "published direction", "rowingNz", "waikato");
   }
+  // Nolte's sweep primer gives the size of the stroke-length steps; scaling them to sculls is ours.
+  const strokeBasis = scull ? "published direction" : "published";
   if (p.stroke === "short") {
     spreadShift -= strokeStep;
     lengthShift -= 3;
-    note("Crew cannot reach full stroke length", `${spreadName} -${strokeStep}, inboard -1, length -3`, "published direction");
+    note("Crew cannot reach full stroke length", `${spreadName} -${strokeStep}, inboard -1, length -3`, strokeBasis, "nolteSweep");
   } else if (p.stroke === "long") {
     spreadShift += strokeStep;
-    note("Stroke too long to reach race rate", `${spreadName} +${strokeStep}, inboard +1`, "published direction");
+    note("Stroke too long to reach race rate", `${spreadName} +${strokeStep}, inboard +1`, strokeBasis, "nolteSweep");
   }
   if (p.load === "heavy") {
     lengthShift -= 1;
-    note("Load feels heavy", "length -1 (shorter outboard)", "published direction");
+    note("Load feels heavy", "length -1 (shorter outboard)", "published direction", "nolteSweep");
   } else if (p.load === "light") {
     lengthShift += 1;
-    note("Load feels light", "length +1 (longer outboard)", "published direction");
+    note("Load feels light", "length +1 (longer outboard)", "published direction", "nolteSweep");
   }
   if (p.fade && p.load !== "heavy") {
     lengthShift -= 1;
-    note("Crew fades and cannot finish the piece", "length -1 (shorter outboard)", "published direction");
+    note("Crew fades and cannot finish the piece", "length -1 (shorter outboard)", "published direction", "nolteSweep");
   }
 
   // 3. Strength from erg scores. On-water load feel outranks the erg.
@@ -136,7 +139,7 @@ export function recommend(p: Profile): Recommendation {
   // 4. Conditions.
   if (p.conditions === "headwind") {
     inboardShift += 1;
-    note("Headwind expected", "inboard +1 with clamps (practise with them first)", "published direction");
+    note("Headwind expected", "inboard +1 with clamps (practise with them first)", "published direction", "nolteSweep");
   } else if (p.conditions === "tailwind") {
     warnings.push("Tailwind: leave the oars alone. Reach a little longer, or move foot stretchers one setting toward the stern, and practise it first.");
   }
