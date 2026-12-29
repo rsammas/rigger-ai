@@ -1,0 +1,2 @@
+# Keep submitted documents byte for byte, so their recorded fingerprints match on every computer.
+development/** -text

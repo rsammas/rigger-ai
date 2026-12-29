@@ -51,7 +51,16 @@ This produced `.github/workflows/ci.yml`. The author then protected `main` in Gi
 
 The author then repeated the assignment quoted in prompt 1. No code changed for this prompt.
 
-### 5. Staging environment (2026-12-29)
+### 5. Feature submissions (2026-12-29)
+
+> develop a system where I can put documents in a subfolder folder named "development/submissions" then they are  processed for development into new features, then are put in either "development/deployed" for features added  or  "development/declined" if its not added. use your best judgement for if to add or not add features, I can override your decision, though. when something is being developed but not done yet on it lives in "development/processing".
+>
+> after you do any initial development, ensure you debug and make fixes, run a security audit and make fixes. move something to production only when there are no bugs and there are no security issues with the code
+
+The author then allowed Claude to merge finished features without asking, once tests and a security review pass, and chose a daily check over an API key to start processing.
+
+This produced `development/`, `scripts/submissions.mjs` and their tests. Features built from submitted documents are logged below, each naming its document.
+### 6 . Staging environment (2026-12-29)
 
 Step 3 of the author's project handoff, started by the project's coordinating AI agent:
 
