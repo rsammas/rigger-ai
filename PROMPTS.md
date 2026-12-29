@@ -43,7 +43,13 @@ From the author's project handoff:
 >
 > 1. CI on every pull request: npm ci, typecheck, test, build, test:e2e. Needs no Cloudflare credentials.
 
-This produced `.github/workflows/ci.yml`. The handoff's later steps (branch protection, staging, deploys) are not built yet.
+This produced `.github/workflows/ci.yml`. The author then protected `main` in GitHub so that a pull request with passing CI is required (the handoff's step 2). Staging and deploys are not built yet.
+
+### 4. Standing requirement (2026-12-29)
+
+> ensure this project remains 100% compatible with the initial requirements of the cloudflare prompt. here it is again:
+
+The author then repeated the assignment quoted in prompt 1. No code changed for this prompt.
 
 ### 4. Feature submissions (2026-12-29)
 
