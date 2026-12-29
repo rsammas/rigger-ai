@@ -59,6 +59,15 @@ Step 3 of the author's project handoff, started by the project's coordinating AI
 
 This added the `staging` environment in `wrangler.jsonc`. Nothing was deployed.
 
+### 6. Deploy after merge (2026-12-29)
+
+Steps 4 and 5 of the author's project handoff, started by the project's coordinating AI agent:
+
+> 4. On merge to main: deploy staging, run a smoke test, wait for a manual approval, then deploy production.
+> 5. Secrets in GitHub: CLOUDFLARE_API_TOKEN (Edit Cloudflare Workers, one account) and CLOUDFLARE_ACCOUNT_ID.
+
+This added `.github/workflows/deploy.yml`, `test/smoke.mjs` and `docs/DEPLOY.md`. The secrets are the author's to add; nothing was deployed.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).
