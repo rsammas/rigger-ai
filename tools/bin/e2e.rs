@@ -49,6 +49,9 @@ fn serve() -> Result<Server, String> {
         .args(["wrangler", "dev", "-c", "wrangler.e2e.json", "-c", "test/fake-ai/wrangler.jsonc"])
         .args(["--port", &port, "--persist-to", ".wrangler/e2e"])
         .current_dir(&root)
+        // The environment is already merged into wrangler.e2e.json. Left set, Wrangler would apply it again and
+        // rename the stand-in model to fake-ai-staging, which the AI binding does not point at.
+        .env_remove("CLOUDFLARE_ENV")
         .stdin(Stdio::null())
         .stdout(out.try_clone().map_err(io)?)
         .stderr(out)
