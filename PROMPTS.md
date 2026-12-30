@@ -133,7 +133,7 @@ Asked whether to keep Cloudflare's Agents SDK (TypeScript only) or merge an all-
 
 The agent, Workflow and routing stayed TypeScript on the SDK and call the Rust for the rules, checks and model calls.
 
-### 15. New chat, crew codes and filled-in rigging numbers (2026-12-30)
+### 16. New chat, crew codes and filled-in rigging numbers (2026-12-30)
 
 > Add a feature:
 > Allow for resetting the chat/session without losing the crew data.
