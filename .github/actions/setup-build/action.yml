@@ -14,7 +14,7 @@ runs:
           ~/.cargo/.crates.toml
           ~/.cargo/.crates2.json
           ~/.cargo/bin/trunk
-          ~/.cargo/bin/worker-build
+          ~/.cargo/bin/wasm-pack
           ~/.cargo/registry
           ~/.cargo/git
           target
@@ -22,8 +22,8 @@ runs:
         restore-keys: rust-${{ runner.os }}-
     - run: rustup toolchain install
       shell: bash
-    # Pinned: worker-build has to match the worker crate in src/server/Cargo.toml.
-    - run: cargo install --locked worker-build@0.10.0 trunk@0.22.3
+    # wasm-pack builds the Rust the Worker calls; it fetches the wasm-bindgen version Cargo.lock names.
+    - run: cargo install --locked wasm-pack@0.15.2 trunk@0.22.3
       shell: bash
     - run: npm ci
       shell: bash

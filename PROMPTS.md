@@ -123,7 +123,23 @@ This added `scripts/release-gate.mjs`, an approval job in the deploy workflow, a
 
 > convert as much of this code as possible to rust
 
-The Worker, rules, web page, tests and tools became Rust, replacing the TypeScript named in the entries above. The Cloudflare Agents SDK was replaced by a Rust Durable Object. Behaviour and rigging numbers are unchanged: the old and new rules, report reading and update guard gave the same results on random inputs.
+The rules, model calls, web page, tests and tools became Rust, replacing the TypeScript named in the entries above. Rigging numbers are unchanged: the old and new rules, report reading and update guard gave the same results on random inputs.
+
+### 15. Keep the Agents SDK (2026-12-30)
+
+Asked whether to keep Cloudflare's Agents SDK (TypeScript only) or merge an all-Rust agent, the answer on the decision card was:
+
+> Keep the SDK (thin TypeScript agent)
+
+The agent, Workflow and routing stayed TypeScript on the SDK and call the Rust for the rules, checks and model calls.
+
+### 16. New chat, crew codes and filled-in rigging numbers (2026-12-30)
+
+> Add a feature:
+> Allow for resetting the chat/session without losing the crew data.
+> Also, make a crew data code, that can be submitted to restore the configured settings. A coach would just put in the code from the previous run, make adjustments as needed, then save his previous code. Fill in all the missing rigging numbers —don’t just tell the user in the chat. Make numbers you add red to indicate they were ai generated.
+
+This added a “New chat” button, `src/shared/code.rs` for crew codes, and the red filled-in fields. The filled numbers come from the rigging rules, not from the model.
 
 ## Prompts the app sends to Llama 3.3
 

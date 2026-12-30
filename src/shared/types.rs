@@ -384,6 +384,19 @@ pub struct Targets {
     pub pitch: String,
 }
 
+impl Targets {
+    /// The number to put in a form field for a setting. Pitch is kept as "4°", so the sign is dropped.
+    pub fn field(&self, setting: Setting) -> String {
+        match setting {
+            Setting::Spread => self.spread.to_string(),
+            Setting::Inboard => self.inboard.to_string(),
+            Setting::Length => self.length.to_string(),
+            Setting::Height => self.height.to_string(),
+            Setting::Pitch => self.pitch.trim_end_matches('°').to_string(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Change {
     pub setting: Setting,

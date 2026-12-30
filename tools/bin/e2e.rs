@@ -112,7 +112,7 @@ fn checks() -> Result<(), String> {
     let route = format!("{base}/agents/rigging-agent/{id}");
     ensure(status_of(ureq::post(&route).send("{}")) == 404, "plain requests do not reach the object")?;
     ensure(status_of(ureq::post(&format!("{route}/internal/save")).send("{}")) == 404, "internal routes are closed")?;
-    ok("the object's internal routes cannot be reached from outside");
+    ok("plain requests do not reach the object");
 
     let profile = json!({
         "crewName": "Varsity", "boat": "8+", "sex": "men", "age": "open", "weightClass": "heavy", "level": "club",
@@ -185,9 +185,34 @@ fn checks() -> Result<(), String> {
     ensure(b.state().recommendation.as_ref().is_some_and(|r| r.targets.length == 374.0), "numbers still arrive")?;
     ok("numbers still arrive when the model is down");
 
-    let other = connect(&base, &random_workspace())?;
+    // saveResult is public for the Workflow, but only the callable methods can be called over the socket. The
+    // arguments are what the Workflow would send for the current run, so only that rule stands in the way.
+    let now = b.state().clone();
+    let args = json!([now.run_id, now.profile, now.recommendation, "forged", false]);
+    b.send_text(&json!({ "type": "rpc", "id": "forged", "method": "saveResult", "args": args }).to_string())?;
+    sleep(Duration::from_millis(500));
+    let c = connect(&base, &id)?;
+    ensure(c.state().explanation.as_deref() != Some("forged"), "a client cannot save results")?;
+    ok("only the callable methods can be called");
+
+    let mut other = connect(&base, &random_workspace())?;
     ensure(other.state().profile.is_none(), "a new workspace is empty")?;
     ok("workspaces are isolated");
+
+    let before = b.state().clone();
+    b.new_chat()?;
+    b.until("new chat", WAIT, |s| s.messages.is_empty())?;
+    let after = b.state();
+    ensure(after.profile == before.profile && after.history == before.history, "the crew and history are kept")?;
+    ensure(after.recommendation == before.recommendation, "the recommendation is kept")?;
+    ok("a new chat keeps the crew");
+
+    // Messages are cut at 1000 JavaScript characters, which here falls in the middle of the emoji. The half
+    // left over must not be stored: neither the page nor the Rust can read it.
+    other.chat(&format!("{}\u{1F6A3}", "a".repeat(999)))?;
+    other.until("reply to a cut message", WAIT, |s| s.messages.len() == 2)?;
+    ensure(other.state().messages[1].text.starts_with("FAKE"), "the model still answers")?;
+    ok("a message cut in the middle of an emoji is still readable");
 
     b.reset()?;
     b.until("reset", WAIT, |s| s.profile.is_none() && s.history.is_empty())?;

@@ -1,0 +1,6 @@
+{
+  "extends": "agents/tsconfig",
+  "compilerOptions": { "types": ["@cloudflare/workers-types"], "lib": ["ES2024"], "noEmit": true },
+  "include": ["src/server"],
+  "exclude": ["src/server/build"]
+}

@@ -17,7 +17,7 @@ type Reply = Result<(), String>;
 pub struct Connection {
     url: Rc<str>,
     socket: Rc<RefCell<Option<WebSocket>>>,
-    pending: Rc<RefCell<HashMap<u32, oneshot::Sender<Reply>>>>,
+    pending: Rc<RefCell<HashMap<String, oneshot::Sender<Reply>>>>,
     next_id: Rc<Cell<u32>>,
     retries: Rc<Cell<u32>>,
     state: RwSignal<Option<AgentState>>,
@@ -82,11 +82,12 @@ impl Connection {
             let Some(text) = event.data().as_string() else { return };
             match serde_json::from_str::<ServerMessage>(&text) {
                 Ok(ServerMessage::State { state }) => this.state.set(Some(*state)),
-                Ok(ServerMessage::Reply { id, error }) => {
+                Ok(ServerMessage::Reply { id, success, error }) => {
                     if let Some(waiting) = this.pending.borrow_mut().remove(&id) {
-                        let _ = waiting.send(error.map_or(Ok(()), Err));
+                        let _ = waiting.send(ServerMessage::outcome(success, error));
                     }
                 }
+                Ok(ServerMessage::Other) => {}
                 Err(error) => leptos::logging::error!("unreadable message: {error}"),
             }
         });
@@ -119,7 +120,7 @@ impl Connection {
         let id = self.next_id.get();
         self.next_id.set(id + 1);
         let (sender, receiver) = oneshot::channel();
-        let text = serde_json::to_string(&Call { id, method, args }).unwrap_or_default();
+        let text = serde_json::to_string(&Call::new(id, method, args)).unwrap_or_default();
         // A closed socket accepts a message and drops it, so only an open one counts.
         if self
             .socket
@@ -127,7 +128,7 @@ impl Connection {
             .as_ref()
             .is_some_and(|s| s.ready_state() == WebSocket::OPEN && s.send_with_str(&text).is_ok())
         {
-            self.pending.borrow_mut().insert(id, sender);
+            self.pending.borrow_mut().insert(id.to_string(), sender);
         }
         async move { receiver.await.unwrap_or_else(|_| Err(lost())) }
     }
