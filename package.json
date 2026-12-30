@@ -2,33 +2,17 @@
   "name": "cf-ai-rowing-rigger",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
-    "build:staging": "CLOUDFLARE_ENV=staging vite build",
-    "deploy": "vite build && wrangler deploy",
-    "deploy:staging": "CLOUDFLARE_ENV=staging vite build && wrangler deploy",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "node test/e2e.mjs"
-  },
-  "dependencies": {
-    "agents": "^0.38.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zod": "^4.6.7"
+    "build": "cd src/server && worker-build --release && cd ../client && trunk build --release",
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy --env=\"\"",
+    "deploy:staging": "npm run build && wrangler deploy --env staging",
+    "typecheck": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo clippy -p server -p client --target wasm32-unknown-unknown -- -D warnings",
+    "test": "cargo test --workspace",
+    "test:e2e": "cargo run --quiet -p tools --bin e2e",
+    "submissions": "cargo run --quiet -p tools --bin submissions --"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.4",
-    "@cloudflare/workers-types": "^5.20261225.1",
-    "@types/node": "^26.6.12",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.4.0",
-    "typescript": "~5.9",
-    "vite": "^8.4.6",
-    "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   },
   "engines": {

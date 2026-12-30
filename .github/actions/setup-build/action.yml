@@ -1,0 +1,32 @@
+name: Set up the build
+description: Node, the Rust toolchain from rust-toolchain.toml and the two wasm build tools, with caching
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+    - uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cargo/.crates.toml
+          ~/.cargo/.crates2.json
+          ~/.cargo/bin/trunk
+          ~/.cargo/bin/worker-build
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+        key: rust-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '.github/actions/setup-build/action.yml') }}
+        restore-keys: rust-${{ runner.os }}-
+    - run: rustup toolchain install
+      shell: bash
+    # Pinned: worker-build has to match the worker crate in src/server/Cargo.toml.
+    - run: cargo install --locked worker-build@0.10.0 trunk@0.22.3
+      shell: bash
+    - run: npm ci
+      shell: bash
+    # Fails if Cargo.lock does not match the manifests.
+    - run: cargo fetch --locked
+      shell: bash

@@ -2,7 +2,7 @@
 
 ## Scoring Llama's answers
 
-`.github/workflows/eval.yml` runs `scripts/eval.mjs` against staging every Monday, and whenever you choose Actions → Score Llama answers → Run workflow. It sends sample questions and reports from the water, then checks with plain code that:
+`.github/workflows/eval.yml` runs `tools/bin/eval.rs` against staging every Monday, and whenever you choose Actions → Score Llama answers → Run workflow. It sends sample questions and reports from the water, then checks with plain code that:
 
 - questions do not change the crew, and reports are recorded correctly;
 - the model answers, and does not introduce numbers it was never given;
@@ -10,7 +10,7 @@
 
 The run page shows a table. It fails if a required check fails or fewer than 80% pass. Model answers vary, so read the failed row before changing anything. These checks do not judge whether the coaching advice is good; that still needs a rowing coach.
 
-To add a sample, add a `question(...)` or `report(...)` line in `scripts/eval.mjs`.
+To add a sample, add a `question(...)` or `report(...)` line in `tools/bin/eval.rs`.
 
 ## Workflow failure alerts
 
@@ -22,7 +22,7 @@ GitHub can delay scheduled runs, and turns schedules off in a public repository 
 
 ## Dependency updates
 
-`.github/dependabot.yml` opens pull requests weekly. CI runs on them and you decide what to merge. Merging one deploys staging like any other merge. New major versions of `@cloudflare/vite-plugin` and `typescript` are left alone.
+`.github/dependabot.yml` opens pull requests weekly. CI runs on them and you decide what to merge. Merging one deploys staging like any other merge. It covers both the Rust crates and the one npm package (`wrangler`).
 
 ## Cost
 

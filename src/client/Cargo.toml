@@ -1,0 +1,23 @@
+[package]
+name = "client"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "client"
+path = "main.rs"
+
+# The page only runs in a browser; on other targets it compiles to an empty program.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+shared.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+leptos = { version = "0.8", features = ["csr"] }
+futures-channel = "0.3"
+console_error_panic_hook = "0.1"
+web-sys = { version = "0.3", features = [
+  "CloseEvent", "Document", "FormData", "HtmlFormElement", "Location", "MessageEvent", "Storage", "WebSocket", "Window",
+] }

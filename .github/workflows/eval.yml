@@ -18,11 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: node scripts/eval.mjs "$STAGING_URL"
+      - run: rustup toolchain install
+      - run: cargo run --locked --quiet -p tools --bin eval -- "$STAGING_URL"
         env:
           STAGING_URL: ${{ vars.STAGING_URL || 'https://cf-ai-rowing-rigger-staging.rsammas.workers.dev' }}
