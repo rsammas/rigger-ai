@@ -92,10 +92,8 @@ fn hash(file: &Path) -> Result<String> {
 
 /// Text made safe to put on one line, so it cannot forge a record or control a terminal.
 pub fn one_line(text: &str) -> String {
-    let spaced: Vec<&str> = text.split(breaks_lines).filter(|part| !part.is_empty()).collect();
-    let joined = spaced.join(" ");
-    let edge = if text.starts_with(breaks_lines) { " " } else { "" };
-    format!("{edge}{joined}").trim().chars().take(2000).collect()
+    let parts: Vec<&str> = text.split(breaks_lines).filter(|part| !part.is_empty()).collect();
+    parts.join(" ").trim().chars().take(2000).collect()
 }
 
 #[derive(Debug, Clone)]

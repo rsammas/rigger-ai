@@ -18,7 +18,7 @@ jobs:
   guard:
     if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read
@@ -31,9 +31,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
       # GitHub creates a missing environment with no protection, so fail closed if the setup is incomplete.
       - name: Check that the environments are protected
         id: environments
@@ -64,17 +61,21 @@ jobs:
             exit 1
           fi
           echo "automatic=true" >> "$GITHUB_OUTPUT"
+      # Built before the step that gets the token.
+      - name: Build the release check
+        if: steps.environments.outputs.automatic == 'true'
+        run: rustup toolchain install && cargo build --locked --quiet -p tools --bin release-gate
       - name: Decide whether this release needs approval
         id: gate
         if: steps.environments.outputs.automatic == 'true'
-        run: node scripts/release-gate.mjs
+        run: target/debug/release-gate
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
   staging:
     needs: guard
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: staging
     concurrency:
       group: deploy-staging
@@ -82,24 +83,24 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-build
       # main may hold a combination of merges that no pull request tested, so test again.
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build:staging
+      - run: npm run build
       - run: npm run test:e2e
+        env:
+          CLOUDFLARE_ENV: staging
+      - run: cargo build --locked --quiet -p tools --bin smoke
+      # Uploads what is already built, so no build code runs while the token is set.
       - name: Deploy staging
-        run: npx wrangler deploy
+        run: npx wrangler deploy --env staging
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/deploy.ndjson
       - name: Smoke test staging
-        run: node test/smoke.mjs "$RUNNER_TEMP/deploy.ndjson"
+        run: target/debug/smoke "$RUNNER_TEMP/deploy.ndjson"
 
   approve:
     needs: [guard, staging]
@@ -118,7 +119,7 @@ jobs:
       (needs.approve.result == 'success' ||
        (needs.approve.result == 'skipped' && needs.guard.outputs.needs_approval != 'true'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     environment: production
     steps:
       # Approving an old run after a newer merge would roll production back.
@@ -134,18 +135,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-build
       - run: npm run build
       - run: npm run test:e2e
+      - run: cargo build --locked --quiet -p tools --bin smoke
       - name: Deploy production
-        run: npx wrangler deploy
+        run: npx wrangler deploy --env=""
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/deploy.ndjson
       - name: Smoke test production
-        run: node test/smoke.mjs "$RUNNER_TEMP/deploy.ndjson"
+        run: target/debug/smoke "$RUNNER_TEMP/deploy.ndjson"

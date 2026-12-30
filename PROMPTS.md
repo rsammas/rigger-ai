@@ -119,6 +119,12 @@ This reworded app messages that stayed close to a source's phrasing. No numbers 
 
 This added `scripts/release-gate.mjs`, an approval job in the deploy workflow, and the matching rules.
 
+### 14. Convert to Rust (2026-12-30)
+
+> convert as much of this code as possible to rust
+
+The Worker, rules, web page, tests and tools became Rust, replacing the TypeScript named in the entries above. The Cloudflare Agents SDK was replaced by a Rust Durable Object. Behaviour and rigging numbers are unchanged: the old and new rules, report reading and update guard gave the same results on random inputs.
+
 ### 15. New chat, crew codes and filled-in rigging numbers (2026-12-30)
 
 > Add a feature:
@@ -129,4 +135,4 @@ This added a “New chat” button, `src/shared/code.rs` for crew codes, and the
 
 ## Prompts the app sends to Llama 3.3
 
-These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).
+These are in `src/shared/llm.rs`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extract_changes`).
