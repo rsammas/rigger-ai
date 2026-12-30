@@ -51,7 +51,11 @@ export async function auth(request: Request, env: Env, action: string): Promise<
 
   if (action === "logout") {
     const session = await sessionOf(request, env);
-    if (session) await (await account(env, session.username)).endSession(session.token);
+    if (session) {
+      await (await account(env, session.username)).endSession(session.token);
+      // Every open socket to the crew is closed. One with a session that is still good connects again.
+      await (await getAgentByName(env.RiggingAgent, session.workspace)).disconnectAll();
+    }
     return new Response(null, { status: 204, headers: { "Set-Cookie": cookie(request, "", 0) } });
   }
   if (action !== "signup" && action !== "login") return refuse(404, "Not found");

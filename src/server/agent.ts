@@ -51,6 +51,11 @@ export class RiggingAgent extends Agent<Env, AgentState> {
     return this.sql<{ username: string }>`SELECT username FROM owner`[0]?.username === username;
   }
 
+  /** On a workspace: closes its sockets after a sign-out. */
+  disconnectAll(): void {
+    for (const connection of this.getConnections()) connection.close(4001, "Signed out");
+  }
+
   hasAccount(): boolean {
     return this.sql`SELECT 1 FROM account`.length > 0;
   }

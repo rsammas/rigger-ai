@@ -117,6 +117,6 @@ Each adjustment in the UI is labelled. These need a coach's judgment:
 - No mixed crews, coxed pairs or per-seat plans.
 - Shell make and model are recorded, but no manufacturer data is built in. Enter the hull's weight range to get a fit warning.
 - Masters use one masters column regardless of level.
-- Anyone can create an account. Signing in keeps one coach's crews private; it does not restrict who may use the app. There is no password reset (a saved crew code brings the settings back), no way to delete an account (**Erase memory** removes its crew data), and another open tab stays signed in until reloaded.
+- Anyone can create an account. Signing in keeps one coach's crews private; it does not restrict who may use the app. There is no password reset (a saved crew code brings the settings back), no way to delete an account (**Erase memory** removes its crew data).
 - Each workspace can make 60 requests an hour, and the whole app 150 requests a day that use Workers AI (`src/server/agent.ts`; the `DAILY_AI_LIMIT` variable overrides it). Past the daily limit the rigging numbers and plain load and 2k reports still work, without the model's explanations and answers. It resets at midnight UTC. Anyone can use up the day's requests, so it limits cost, not access.
 - Chat input only. Voice is not implemented.

@@ -136,8 +136,19 @@ fn checks() -> Result<(), String> {
     ensure(login("not-the-password").is_err_and(|e| e.contains("Wrong username or password")), "wrong password")?;
     let again = login(&account.password)?;
     ensure(again.workspace == account.workspace && again.cookie != account.cookie, "the same crew, a new session")?;
+    let child = format!("{route}/sub/rigging-agent/account-budget");
+    ensure(status_of(ureq::get(&child).header("Cookie", &account.cookie).call()) == 404, "no child objects")?;
+    ensure(
+        AgentClient::connect_to(&base, &format!("{}/sub/rigging-agent/x", account.workspace), signed).is_err(),
+        "no child sockets",
+    )?;
+    let mut open = connect(&base, &again)?;
     let out = ureq::post(&format!("{base}/agents/auth/logout")).header("Cookie", &again.cookie).send_empty();
     ensure(status_of(out) == 204, "signed out")?;
+    ensure(
+        open.until("the socket to close", WAIT, |_| false).is_err_and(|e| !e.starts_with("Timed out")),
+        "sign-out closes sockets",
+    )?;
     ensure(AgentClient::connect(&base, &again).is_err(), "the ended session is refused")?;
     let taken = json!({ "username": account.username, "password": "another-password" });
     ensure(authenticate(&base, "signup", &taken).is_err_and(|e| e.contains("taken")), "names are unique")?;

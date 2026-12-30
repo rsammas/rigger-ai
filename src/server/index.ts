@@ -17,6 +17,8 @@ const checkAccess = (env: Env) => async (request: Request, lobby: { name: string
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
+    // The SDK can also route to child objects under a workspace. The app has none, so those routes are closed.
+    if (path.includes("/sub/") || request.headers.has("x-cf-agents-subagent-url")) return new Response("Not found", { status: 404 });
     if (path.startsWith("/agents/auth/")) return auth(request, env, path.slice("/agents/auth/".length));
     const routed = await routeAgentRequest(request, env, {
       onBeforeConnect: checkAccess(env),
