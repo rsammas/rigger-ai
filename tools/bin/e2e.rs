@@ -13,6 +13,8 @@ use tools::{pages, wrangler};
 
 const PORT: u16 = 8799;
 const WAIT: Duration = Duration::from_secs(30);
+/// The app-wide daily limit for this run: more than the checks before the limit test use.
+const AI_LIMIT: usize = 12;
 
 /// `wrangler dev` and the processes it starts, stopped when this is dropped.
 struct Server {
@@ -38,6 +40,7 @@ fn serve() -> Result<Server, String> {
     if let Some(map) = config.as_object_mut() {
         map.remove("ai");
         map.insert("services".into(), json!([{ "binding": "AI", "service": "fake-ai" }]));
+        map.insert("vars".into(), json!({ "DAILY_AI_LIMIT": AI_LIMIT.to_string() }));
     }
     fs::write(root.join("wrangler.e2e.json"), config.to_string()).map_err(io)?;
     let _ = fs::remove_dir_all(root.join(".wrangler/e2e"));
@@ -217,6 +220,33 @@ fn checks() -> Result<(), String> {
     b.reset()?;
     b.until("reset", WAIT, |s| s.profile.is_none() && s.history.is_empty())?;
     ok("erase clears memory");
+
+    ensure(AgentClient::connect(&base, "account-budget").is_err(), "no socket for the shared count")?;
+    // Six requests so far have counted: two recommendations and four chat messages above. New workspaces get
+    // round the per-workspace limit, but not this one.
+    let mut answered = 6;
+    loop {
+        let mut fresh = connect(&base, &random_workspace())?;
+        fresh.chat("hello")?;
+        fresh.until("a reply", WAIT, |s| s.messages.len() == 2)?;
+        if fresh.state().messages[1].text.contains("today's limit") {
+            break;
+        }
+        answered += 1;
+        ensure(answered <= AI_LIMIT, "the limit is enforced")?;
+    }
+    ensure(answered == AI_LIMIT, &format!("{answered} requests were answered, not {AI_LIMIT}"))?;
+    ok("the daily AI limit holds across workspaces");
+
+    let mut late = connect(&base, &random_workspace())?;
+    late.analyze(&profile)?;
+    late.until("numbers", WAIT, |s| s.status == Status::Idle && s.recommendation.is_some())?;
+    ensure(late.state().explanation.as_deref().is_some_and(|e| e.contains("today's limit")), "it says why")?;
+    gap();
+    late.chat("The load felt heavy today")?;
+    late.until("rerun", WAIT, |s| s.history.len() == 2 && s.status == Status::Idle)?;
+    ensure(late.state().profile.as_ref().is_some_and(|p| p.load == Load::Heavy), "plain reports still count")?;
+    ok("numbers and plain reports still work past the limit");
 
     println!("\n{passed} end-to-end checks passed");
     Ok(())
