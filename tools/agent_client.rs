@@ -12,7 +12,7 @@ pub struct AgentClient {
     socket: WebSocket<MaybeTlsStream<TcpStream>>,
     /// The latest state the object sent.
     pub state: Option<AgentState>,
-    replies: Vec<(u32, Option<String>)>,
+    replies: Vec<(String, Result<(), String>)>,
     next_id: u32,
 }
 
@@ -45,7 +45,10 @@ impl AgentClient {
         match self.socket.read() {
             Ok(Message::Text(text)) => match serde_json::from_str(&text).map_err(|e| e.to_string())? {
                 ServerMessage::State { state } => self.state = Some(*state),
-                ServerMessage::Reply { id, error } => self.replies.push((id, error)),
+                ServerMessage::Reply { id, success, error } => {
+                    self.replies.push((id, ServerMessage::outcome(success, error)));
+                }
+                ServerMessage::Other => {}
             },
             Ok(_) => {}
             Err(tungstenite::Error::Io(e)) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
@@ -80,11 +83,11 @@ impl AgentClient {
     pub fn call(&mut self, method: Method, args: Value) -> Result<(), String> {
         let id = self.next_id;
         self.next_id += 1;
-        self.send_text(&serde_json::to_string(&Call { id, method, args }).map_err(|e| e.to_string())?)?;
+        self.send_text(&serde_json::to_string(&Call::new(id, method, args)).map_err(|e| e.to_string())?)?;
         let end = Instant::now() + Duration::from_secs(120);
         loop {
-            if let Some(at) = self.replies.iter().position(|(reply, _)| *reply == id) {
-                return self.replies.swap_remove(at).1.map_or(Ok(()), Err);
+            if let Some(at) = self.replies.iter().position(|(reply, _)| *reply == id.to_string()) {
+                return self.replies.swap_remove(at).1;
             }
             if Instant::now() > end {
                 return Err("Timed out waiting for a reply".into());

@@ -3,19 +3,25 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "cd src/server && worker-build --release && cd ../client && trunk build --release",
+    "build:rules": "wasm-pack build src/server --release --target web --out-dir build --out-name rules",
+    "build": "npm run build:rules && cd src/client && trunk build --release",
     "dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy --env=\"\"",
     "deploy:staging": "npm run build && wrangler deploy --env staging",
-    "typecheck": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo clippy -p server -p client --target wasm32-unknown-unknown -- -D warnings",
+    "typecheck": "npm run build:rules && tsc --noEmit && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo clippy -p server -p client --target wasm32-unknown-unknown -- -D warnings",
     "test": "cargo test --workspace",
     "test:e2e": "cargo run --quiet -p tools --bin e2e",
     "submissions": "cargo run --quiet -p tools --bin submissions --"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261227.1",
+    "typescript": "~5.9",
     "wrangler": "^4.177.0"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "agents": "^0.38.1"
   }
 }
