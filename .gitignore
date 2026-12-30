@@ -1,5 +1,8 @@
 node_modules/
+target/
 dist/
+src/server/build/
 .wrangler/
 .dev.vars
 .DS_Store
+wrangler.e2e.json

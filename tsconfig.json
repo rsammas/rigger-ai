@@ -1,5 +1,0 @@
-{
-  "extends": "agents/tsconfig",
-  "compilerOptions": { "types": ["@cloudflare/workers-types", "vite/client", "node"], "noEmit": true },
-  "include": ["src", "test/rules.test.ts"]
-}

@@ -1,10 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cf-ai-rowing-rigger",
-  "main": "src/server/index.ts",
+  "main": "src/server/shim.mjs",
   "compatibility_date": "2026-09-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/agents/*"] },
+  "assets": { "directory": "dist/client", "not_found_handling": "single-page-application", "run_worker_first": ["/agents/*"] },
   "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "RiggingAgent", "class_name": "RiggingAgent" }] },
   "workflows": [{ "name": "rigging-workflow", "binding": "RIGGING_WORKFLOW", "class_name": "RiggingWorkflow" }],
