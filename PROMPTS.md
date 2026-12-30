@@ -107,6 +107,12 @@ This added `src/shared/reports.ts`, a reply for a repeated load report, and test
 
 This changed `src/shared/rules.ts` where the app differed from Volker Nolte's articles: fading, sweep height, height in an oversized boat, and novice crews with a light load.
 
+### 12. No copied wording (2026-12-29)
+
+> cite the sources but dont plagiarize any information. facts are not copyrightable
+
+This reworded app messages that stayed close to a source's phrasing. No numbers or rules changed.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).

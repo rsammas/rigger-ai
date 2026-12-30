@@ -131,7 +131,7 @@ describe("follows Nolte where the app used to differ", () => {
     for (const over of [{}, { age: "junior" }, { age: "masters", technique: "developing" }] as const) {
       const rec = make({ ...over, fade: true });
       expect(rec.targets.length).toBe(make(over).targets.length);
-      expect(rec.warnings.join(" ")).toContain("only for skilled masters");
+      expect(rec.warnings.join(" ")).toContain("applies to experienced masters");
     }
   });
   it("starts heavyweight open men at 19, others at 17 or 16", () => {
@@ -151,6 +151,6 @@ describe("follows Nolte where the app used to differ", () => {
   });
   it("says how scull height is measured and flags the comp blade", () => {
     expect(make({ boat: "1x" }).warnings.join(" ")).toContain("1 cm difference");
-    expect(make({ blade: "comp" }).warnings.join(" ")).toContain("limited");
+    expect(make({ blade: "comp" }).warnings.join(" ")).toContain("less proven");
   });
 });
