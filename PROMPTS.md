@@ -113,6 +113,12 @@ This changed `src/shared/rules.ts` where the app differed from Volker Nolte's ar
 
 This reworded app messages that stayed close to a source's phrasing. No numbers or rules changed.
 
+### 13. Automatic release of requested work (2026-12-30)
+
+> automatically approve pull requests and production deployments, if they are valid and come from specific instructions
+
+This added `scripts/release-gate.mjs`, an approval job in the deploy workflow, and the matching rules.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).

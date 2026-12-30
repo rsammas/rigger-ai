@@ -42,7 +42,7 @@ npm run deploy     # publishes to <name>.<your-subdomain>.workers.dev
 
 `npm run deploy:staging` publishes a separate Worker, `cf-ai-rowing-rigger-staging`, with its own stored data and its own workflow, `rigging-workflow-staging`. It still calls Workers AI on your account. `npm run deploy` publishes production.
 
-Merges to `main` can deploy by themselves, with your approval before production. Setup and costs are in [docs/DEPLOY.md](docs/DEPLOY.md). Answer scoring, failure alerts and dependency updates are in [docs/FEEDBACK.md](docs/FEEDBACK.md).
+Merges to `main` can deploy by themselves. Production waits for approval unless the release is all requested work and you have allowed that. Setup and costs are in [docs/DEPLOY.md](docs/DEPLOY.md). Answer scoring, failure alerts and dependency updates are in [docs/FEEDBACK.md](docs/FEEDBACK.md).
 
 ## Test it (no account needed)
 

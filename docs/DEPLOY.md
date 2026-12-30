@@ -1,6 +1,6 @@
 # Deploying
 
-A merge to `main` deploys staging, smoke tests it, waits for your approval, then deploys production and smoke tests that (`.github/workflows/deploy.yml`). Nothing runs until you finish the steps below.
+A merge to `main` deploys staging, smoke tests it, waits for your approval if the release needs it, then deploys production and smoke tests that (`.github/workflows/deploy.yml`). Nothing runs until you finish the steps below.
 
 ## One-time setup
 
@@ -14,11 +14,21 @@ A merge to `main` deploys staging, smoke tests it, waits for your approval, then
 5. **Switch it on.** Settings → Secrets and variables → Actions → Variables → New repository variable `DEPLOY_ENABLED` = `true`.
 6. Actions → Deploy → Run workflow (or merge anything).
 
-The secrets go in the environments, not the repository, so pull request runs cannot read them. The workflow refuses to deploy if an environment has no branch limit or production has no reviewer. It does not check that the limit is `main`, so set that carefully.
+The secrets go in the environments, not the repository, so pull request runs cannot read them. The workflow refuses to deploy if an environment has no branch limit, or if nothing has a required reviewer (`production`, or `production-approval` below). It does not check that the limit is `main`, so set that carefully.
+
+## Releasing requested work without approval
+
+While `production` has a required reviewer, every release waits for you. To let work you asked for go out by itself:
+
+1. Settings → Environments → New environment `production-approval`. Tick **Required reviewers**, add yourself, leave **Prevent self-review** unticked, save. It needs no secrets.
+2. Then open `production`, untick **Required reviewers**, save. Keep its branch rule and secrets.
+
+After that, a release skips approval only if every commit since the last successful production deploy came from a merged pull request labelled `auto-release`, and no file under `.github/` or `.claude/`, nor `CLAUDE.md`, `development/PROCESS.md`, `scripts/submissions.mjs` or `scripts/release-gate.mjs`, changed. Anything else, including dependency updates, waits at `production-approval`. So does requested work merged after an unapproved change, because it would carry that change with it.
+
+Claude adds the label when you asked for the work and its checks and security review passed. The label is Claude's word: nothing checks that you asked. Claude uses your GitHub account, so this guards against mistakes, not against someone who can already change the repository. To hold one release back, remove the label before the deploy run starts. To return to approving everything, tick **Required reviewers** on `production` again.
 
 ## Approving
 
-Features that Claude merges itself from [`development/`](../development/README.md) follow the same path: they reach staging without asking you, then wait at production.
 
 Open the run under Actions and choose **Review deployments**. If `main` has moved on since, the older run refuses to deploy; approve the newest one.
 

@@ -1,6 +1,6 @@
 # Feature submissions
 
-Put a document that describes a feature into [`submissions/`](submissions). Claude reads it, decides whether to add it, builds it, tests it, reviews its security and opens a pull request. **Claude merges a finished feature itself** once the checks and the security review pass. It also records a declined document without waiting, and tells you why, so you can overrule it. You merge removals and anything that touches the pipeline's own rules, settings or dependencies ([the full conditions](PROCESS.md#merging)).
+Put a document that describes a feature into [`submissions/`](submissions). Claude reads it, decides whether to add it, builds it, tests it, reviews its security and opens a pull request. **Claude merges a finished feature itself** once the checks and the security review pass. It also records a declined document without waiting, and tells you why, so you can overrule it. You merge removals and anything that touches the rules for what Claude may do ([the full conditions](PROCESS.md#merging)).
 
 This repository is public, so anything you submit is public too. Leave out names, contacts and passwords.
 
@@ -23,7 +23,7 @@ Any file type Claude can read works (Markdown, text, PDF, Word, images). One fea
 | `declined/` | Not added |
 | `records/` | What was decided for each document, when, and why |
 
-"Deployed" means merged into `main`, which is not the same as live in production. Once you [switch deploys on](../docs/DEPLOY.md), a merge releases to staging by itself and to production after you approve it. Until then, run `npm run deploy` to publish it.
+"Deployed" means merged into `main`, which is not the same as live in production. Once you [switch deploys on](../docs/DEPLOY.md), a merge releases to staging by itself, then to production: by itself for work you asked for, once [set up](../docs/DEPLOY.md#releasing-requested-work-without-approval), and otherwise after you approve it. Until then, run `npm run deploy` to publish it.
 
 ## Overrule a decision
 
