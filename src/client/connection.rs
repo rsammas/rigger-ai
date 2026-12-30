@@ -120,7 +120,13 @@ impl Connection {
         self.next_id.set(id + 1);
         let (sender, receiver) = oneshot::channel();
         let text = serde_json::to_string(&Call { id, method, args }).unwrap_or_default();
-        if self.socket.borrow().as_ref().is_some_and(|s| s.send_with_str(&text).is_ok()) {
+        // A closed socket accepts a message and drops it, so only an open one counts.
+        if self
+            .socket
+            .borrow()
+            .as_ref()
+            .is_some_and(|s| s.ready_state() == WebSocket::OPEN && s.send_with_str(&text).is_ok())
+        {
             self.pending.borrow_mut().insert(id, sender);
         }
         async move { receiver.await.unwrap_or_else(|_| Err(lost())) }

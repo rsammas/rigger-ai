@@ -13,20 +13,18 @@ jobs:
   check:
     if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: staging # holds the Cloudflare secrets and needs no approval
     permissions:
       contents: read
       issues: write
     steps:
-      # No dependencies are installed, so no package code runs near the token.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: node scripts/workflow-failures.mjs
+      # Built first, so no build code runs while the secrets are set.
+      - run: rustup toolchain install && cargo build --locked --quiet -p tools --bin workflow-failures
+      - run: target/debug/workflow-failures
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

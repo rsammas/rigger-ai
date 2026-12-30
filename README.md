@@ -6,12 +6,22 @@ An AI assistant that gives rowing coaches starting rigging numbers for a crew, e
 
 | Requirement | Where it is |
 |---|---|
-| LLM | Llama 3.3 70B on Workers AI (`src/server/llm.ts`) |
-| Workflow / coordination | Cloudflare Workflows (`src/server/workflow.ts`) coordinated by a Durable Object agent (`src/server/agent.ts`) |
-| User input via chat | React form and chat over WebSocket, served as Workers static assets (`src/client`) |
-| Memory / state | Durable Object synced state plus SQLite history, one per coach workspace |
+| LLM | Llama 3.3 70B on Workers AI (`src/shared/llm.rs`) |
+| Workflow / coordination | Cloudflare Workflows (`src/server/shim.mjs`, `src/server/workflow.rs`) coordinated by a Durable Object (`src/server/agent.rs`) |
+| User input via chat | Form and chat over a WebSocket, served as Workers static assets (`src/client`) |
+| Memory / state | Durable Object state, synced to the browser, plus SQLite history, one per coach workspace |
 
 Workers static assets is used in place of Pages, so the UI and API deploy as one Worker.
+
+## Written in Rust
+
+The Worker, the rigging rules, the web page (Leptos, compiled to WebAssembly), the tests and the tools are Rust. What is left in other languages:
+
+- `src/server/shim.mjs`: the Workflow class, which has to be JavaScript because [workers-rs](https://github.com/cloudflare/workers-rs) cannot define one yet. It only orders the steps.
+- `test/fake-ai/index.js`: the 18-line stand-in for Workers AI in the end-to-end test.
+- HTML, CSS and configuration, and `wrangler` (with the npm scripts that call it) for local runs and deploys.
+
+It does not use the Cloudflare Agents SDK, which is TypeScript only. A plain Durable Object does that job, and reads the state the earlier SDK version saved.
 
 ## How it works
 
@@ -20,21 +30,23 @@ browser ── WebSocket ──> RiggingAgent (Durable Object: state, chat, hist
                               │ starts
                               v
                          RiggingWorkflow
-                           1. calculate  (deterministic rules, src/shared/rules.ts)
+                           1. calculate  (deterministic rules, src/shared/rules.rs)
                            2. explain    (Llama 3.3, retried, with a fallback)
                            3. save       (back to the agent, idempotent)
 ```
 
-**The model never produces rigging numbers.** Rules in code do that, so results are repeatable and testable. Llama explains them, answers questions, and turns statements such as "the load felt heavy today" into a structured update. Code, not the model, decides what counts as a report: questions, hypotheticals and requests change nothing, and plain load and 2k reports are read directly (`src/shared/reports.ts`). The model reads the rest. An extracted number is accepted only if it appears in the coach's message, and every accepted change is shown in the chat.
+**The model never produces rigging numbers.** Rules in code do that, so results are repeatable and testable. Llama explains them, answers questions, and turns statements such as "the load felt heavy today" into a structured update. Code, not the model, decides what counts as a report: questions, hypotheticals and requests change nothing, and plain load and 2k reports are read directly (`src/shared/reports.rs`). The model reads the rest. An extracted number is accepted only if it appears in the coach's message, and every accepted change is shown in the chat.
 
 ## Run it
 
-Needs Node 22+ and a Cloudflare account (the free plan is enough to try it). Workers AI calls go to your account even in local development.
+Needs Rust (the version in `rust-toolchain.toml`; [rustup](https://rustup.rs) picks it up), Node 22+ and a Cloudflare account (the free plan is enough to try it). Workers AI calls go to your account even in local development.
 
 ```sh
+rustup toolchain install
+cargo install --locked worker-build@0.10.0 trunk@0.22.3
 npm install
 npx wrangler login
-npm run dev        # http://localhost:5173
+npm run dev        # builds, then serves on http://localhost:8787
 npm run deploy     # publishes to <name>.<your-subdomain>.workers.dev
 ```
 
@@ -49,7 +61,7 @@ Merges to `main` can deploy by themselves. Production waits for approval unless 
 ```sh
 npm test           # rigging rules and the chat-update guard
 npm run typecheck
-npm run build && npm run test:e2e   # production bundle in the local runtime with a stand-in model
+npm run build && npm run test:e2e   # the built app in the local runtime with a stand-in model
 ```
 
 The end-to-end test covers the workflow, chat-driven updates, persistence, workspace isolation, read-only client state and model outages. It uses a stand-in for Workers AI, so it does not measure the quality of Llama's answers.
@@ -66,7 +78,7 @@ Put a document describing a feature into [`development/submissions/`](developmen
 
 ## Where the rigging numbers come from
 
-The app restates facts and numbers from these publications in its own words and code. Their publishers have not reviewed or endorsed it. The same list is shown in the app (`src/shared/sources.ts`), and each adjustment links to the source behind it.
+The app restates facts and numbers from these publications in its own words and code. Their publishers have not reviewed or endorsed it. The same list is shown in the app (`src/shared/sources.rs`), and each adjustment links to the source behind it.
 
 - Volker Nolte, Rowing News, [A primer on sweep rigging numbers](https://www.rowingnews.com/a-primer-on-sweep-rigging-numbers/): sweep spread, inboard, oar length and height, and the changes for load, stroke length, fading and wind
 - Volker Nolte, Rowing News, [Rigging numbers for scullers](https://www.rowingnews.com/rigging-numbers-for-scullers/): sculling span, inboard, oar length and height

@@ -14,23 +14,20 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       WRANGLER_SEND_METRICS: "false"
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22 # the oldest version the README supports
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-build
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       # Uses a stand-in for Workers AI, so no Cloudflare credentials are needed.
       - run: npm run test:e2e
-      # The environment is fixed at build time, so staging gets its own build and run.
-      - run: npm run build:staging
+      # The same build again, with the staging settings.
       - run: npm run test:e2e
+        env:
+          CLOUDFLARE_ENV: staging

@@ -35,4 +35,4 @@ You can simply tell Claude. Without Claude:
 
 An override decides *whether* a feature is wanted. It does not skip the tests or the security review.
 
-Only ever add or move files into `submissions/` by hand. The other folders are managed by `scripts/submissions.mjs`, and the tests fail if a file in them was moved or edited by hand.
+Only ever add or move files into `submissions/` by hand. The other folders are managed by `npm run submissions` (`tools/submissions.rs`), and the tests fail if a file in them was moved or edited by hand.
