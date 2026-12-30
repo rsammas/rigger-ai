@@ -113,5 +113,6 @@ Each adjustment in the UI is labelled. These need a coach's judgment:
 - No mixed crews, coxed pairs or per-seat plans.
 - Shell make and model are recorded, but no manufacturer data is built in. Enter the hull's weight range to get a fit warning.
 - Masters use one masters column regardless of level.
-- There is no login. A random workspace id in the browser is what keeps one coach's data apart, and the request limit is per workspace. Add authentication and account-level rate limiting before wide release.
+- There is no login. A random workspace id in the browser is what keeps one coach's data apart. Add authentication before wide release.
+- Each workspace can make 60 requests an hour, and the whole app 150 requests a day that use Workers AI (`src/server/agent.ts`; the `DAILY_AI_LIMIT` variable overrides it). Past the daily limit the rigging numbers and plain load and 2k reports still work, without the model's explanations and answers. It resets at midnight UTC. Anyone can use up the day's requests, so it limits cost, not access.
 - Chat input only. Voice is not implemented.

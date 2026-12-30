@@ -1,9 +1,24 @@
-import { Agent, callable, type Connection } from "agents";
+import { Agent, callable, getAgentByName, type Connection } from "agents";
 import { answer, initialState, parseProfile, readReport, type AgentState, type ChatMessage, type HistoryItem, type Profile, type Recommendation } from "./core";
 
 const MAX_MESSAGES = 40;
 const MIN_GAP_MS = 1500;
 const MAX_PER_HOUR = 60;
+// Requests that may use Workers AI in one UTC day, across every workspace. DAILY_AI_LIMIT overrides it.
+const DAILY_AI_LIMIT = 150;
+// The one object that keeps that count. It is not a workspace id, so no browser can connect to it.
+const BUDGET = "account-budget";
+// Keeps the words the smoke test and the answer scoring look for, so neither mistakes it for the model.
+export const OVER_LIMIT_EXPLANATION =
+  "The AI explanation is unavailable: the app has reached today's limit for AI requests. The numbers come from the rigging rules and are unaffected. The limit resets at midnight UTC.";
+const OVER_LIMIT_REPLY =
+  "The app has reached today's limit for AI requests, so I cannot answer that until midnight UTC. The form still gives rigging numbers.";
+// Stands in for Workers AI once the limit is reached. Plain load and 2k reports are still read without it.
+const NO_MODEL = {
+  run: async () => {
+    throw new Error("Daily AI limit reached");
+  },
+} as unknown as Ai;
 
 type HistoryRow = { id: string; at: string; profile: string; rec: string };
 
@@ -15,6 +30,7 @@ export class RiggingAgent extends Agent<Env, AgentState> {
 
   onStart() {
     this.sql`CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, at TEXT NOT NULL, profile TEXT NOT NULL, rec TEXT NOT NULL, explanation TEXT NOT NULL)`;
+    this.sql`CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, used INTEGER NOT NULL)`;
   }
 
   // Browsers may read state but never write it; every change goes through a validated method.
@@ -31,6 +47,24 @@ export class RiggingAgent extends Agent<Env, AgentState> {
     this.calls.push(now);
   }
 
+  /** Counts one request against the whole app's day. False once the day's limit is used up. */
+  private async useModel(): Promise<boolean> {
+    const budget = await getAgentByName(this.env.RiggingAgent, BUDGET);
+    const set = Number(this.env.DAILY_AI_LIMIT || DAILY_AI_LIMIT);
+    return budget.takeFromBudget(Number.isFinite(set) ? set : DAILY_AI_LIMIT);
+  }
+
+  /** Runs on the BUDGET object only. Not callable from a browser. */
+  takeFromBudget(limit: number): boolean {
+    if (limit < 1) return false;
+    const day = new Date().toISOString().slice(0, 10);
+    this.sql`DELETE FROM budget WHERE day != ${day}`;
+    // No row comes back when the update is refused.
+    const rows = this.sql`INSERT INTO budget (day, used) VALUES (${day}, 1)
+      ON CONFLICT(day) DO UPDATE SET used = used + 1 WHERE used < ${limit} RETURNING used`;
+    return rows.length > 0;
+  }
+
   private say(message: ChatMessage) {
     if (this.state.messages.some((m) => m.id === message.id)) return;
     this.setState({ ...this.state, messages: [...this.state.messages, message].slice(-MAX_MESSAGES) });
@@ -40,14 +74,14 @@ export class RiggingAgent extends Agent<Env, AgentState> {
   async analyze(input: unknown) {
     const profile = parseProfile(input);
     this.throttle();
-    await this.startRun(profile, false);
+    await this.startRun(profile, false, await this.useModel());
   }
 
-  private async startRun(profile: Profile, fromChat: boolean) {
+  private async startRun(profile: Profile, fromChat: boolean, useModel: boolean) {
     const runId = crypto.randomUUID();
     this.setState({ ...this.state, profile, status: "running", step: "Calculating", runId });
     try {
-      await this.runWorkflow("RIGGING_WORKFLOW", { runId, profile, fromChat }, { id: runId });
+      await this.runWorkflow("RIGGING_WORKFLOW", { runId, profile, fromChat, useModel }, { id: runId });
     } catch (error) {
       this.setState({ ...this.state, status: "error", step: "Could not start the analysis. Try again." });
       throw error;
@@ -96,13 +130,15 @@ export class RiggingAgent extends Agent<Env, AgentState> {
     this.say({ id: asked, role: "user", text });
     // False once the coach has cleared the chat, so an answer still on its way is dropped.
     const stillAsked = () => this.state.messages.some((m) => m.id === asked);
+    const useModel = await this.useModel();
+    const ai = useModel ? this.env.AI : NO_MODEL;
 
     if (this.state.profile) {
-      const report = await readReport(this.env.AI, text, this.state);
+      const report = await readReport(ai, text, this.state);
       if (!stillAsked()) return;
       if (report.action === "rerun") {
         this.say({ id: crypto.randomUUID(), role: "assistant", text: report.note });
-        await this.startRun(report.profile, true);
+        await this.startRun(report.profile, true, useModel);
         return;
       }
       if (report.action === "reply") {
@@ -111,12 +147,14 @@ export class RiggingAgent extends Agent<Env, AgentState> {
       }
     }
 
-    let reply: string;
-    try {
-      reply = await answer(this.env.AI, this.state);
-    } catch (error) {
-      console.error("chat failed", error);
-      reply = "I could not reach the model just now. Try again in a moment.";
+    let reply = OVER_LIMIT_REPLY;
+    if (useModel) {
+      try {
+        reply = await answer(ai, this.state);
+      } catch (error) {
+        console.error("chat failed", error);
+        reply = "I could not reach the model just now. Try again in a moment.";
+      }
     }
     if (!stillAsked()) return;
     this.say({ id: crypto.randomUUID(), role: "assistant", text: reply });

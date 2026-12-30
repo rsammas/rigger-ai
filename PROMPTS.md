@@ -141,6 +141,14 @@ The agent, Workflow and routing stayed TypeScript on the SDK and call the Rust f
 
 This added a “New chat” button, `src/shared/code.rs` for crew codes, and the red filled-in fields. The filled numbers come from the rigging rules, not from the model.
 
+### 17. App-wide daily AI limit (2026-12-30)
+
+Sent with a list of four suggested next steps, the last being "Add login and account-wide limits before sharing it widely":
+
+> do theese
+
+This added the daily limit on requests that use Workers AI, shared by every workspace.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/shared/llm.rs`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extract_changes`).

@@ -42,7 +42,7 @@ Figures from Cloudflare's pricing pages on 2026-12-29; check them before relying
 - The Workers Free plan covers Workers, SQLite Durable Objects and Workflows within daily limits.
 - Workers AI includes 10,000 neurons a day. Past that, requests **fail** on the Free plan; on Workers Paid (from $5 a month) they cost $0.011 per 1,000.
 - Each smoke test makes one Llama 3.3 call, roughly 125 neurons at most (more if it has to retry). A merge that reaches production runs two, so about 250.
-- That allowance is shared by staging, production and local development, and both deployed addresses are public: anyone who finds one can use it up. Each browser workspace is rate limited, but the account is not.
+- That allowance is shared by staging, production and local development, and both deployed addresses are public. Each browser workspace is rate limited, and each deployed Worker also stops calling the model after 150 requests in a UTC day (staging and production count separately). One request can make up to three model calls when a call is retried, so this bounds the spend but does not keep it inside the free allowance. A smoke test that runs after production's limit is used up fails, saying Workers AI did not answer.
 
 ## Undoing a bad release
 
