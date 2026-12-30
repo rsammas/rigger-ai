@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 use wasm_bindgen::prelude::*;
+use wasm_bindgen_futures::spawn_local;
 use web_sys::{CloseEvent, MessageEvent, WebSocket};
 
 type Reply = Result<(), String>;
@@ -24,34 +25,15 @@ pub struct Connection {
     pub connected: RwSignal<bool>,
 }
 
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_namespace = crypto, js_name = randomUUID)]
-    fn random_uuid() -> String;
-}
-
-/// A random id kept in the browser. It is what keeps one coach's crews private.
-fn workspace_id() -> String {
-    let storage = window().local_storage().ok().flatten();
-    if let Some(id) = storage.as_ref().and_then(|s| s.get_item("workspace").ok().flatten()) {
-        return id;
-    }
-    let id = random_uuid();
-    if let Some(storage) = storage {
-        let _ = storage.set_item("workspace", &id);
-    }
-    id
-}
-
 impl Connection {
-    pub fn open(state: RwSignal<Option<AgentState>>) -> Self {
+    pub fn open(state: RwSignal<Option<AgentState>>, workspace: &str) -> Self {
         let location = window().location();
         let secure = location.protocol().is_ok_and(|p| p == "https:");
         let url = format!(
             "{}://{}/agents/rigging-agent/{}",
             if secure { "wss" } else { "ws" },
             location.host().unwrap_or_default(),
-            workspace_id()
+            workspace
         );
         let connection = Connection {
             url: url.into(),
@@ -100,6 +82,12 @@ impl Connection {
             // Dropping the senders fails every call that was still waiting.
             this.pending.borrow_mut().clear();
             this.reconnect_later();
+            // A session that has ended is refused every time, so go back to the sign-in form.
+            spawn_local(async {
+                if matches!(crate::account::me().await, Ok(None)) {
+                    let _ = window().location().reload();
+                }
+            });
         });
         socket.set_onclose(Some(closed.as_ref().unchecked_ref()));
         closed.forget();

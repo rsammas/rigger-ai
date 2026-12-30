@@ -5,6 +5,7 @@ use shared::types::AgentState;
 use std::io::ErrorKind;
 use std::net::{TcpStream, ToSocketAddrs};
 use std::time::{Duration, Instant};
+use tungstenite::client::IntoClientRequest;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
@@ -18,7 +19,12 @@ pub struct AgentClient {
 
 impl AgentClient {
     /// `base` is the app's address, such as https://example.workers.dev.
-    pub fn connect(base: &str, workspace: &str) -> Result<Self, String> {
+    pub fn connect(base: &str, account: &Account) -> Result<Self, String> {
+        Self::connect_to(base, &account.workspace, Some(&account.cookie))
+    }
+
+    /// Opens any workspace with whatever cookie is given, so the tests can check what is refused.
+    pub fn connect_to(base: &str, workspace: &str, cookie: Option<&str>) -> Result<Self, String> {
         let (scheme, host) = base.trim_end_matches('/').split_once("://").ok_or("the address needs http or https")?;
         let secure = scheme == "https";
         let host = host.split('/').next().unwrap_or(host);
@@ -29,7 +35,11 @@ impl AgentClient {
         // Short reads, so waiting can be given a deadline.
         stream.set_read_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
         let url = format!("{}://{host}/agents/rigging-agent/{workspace}", if secure { "wss" } else { "ws" });
-        let (mut socket, _) = tungstenite::client_tls(url, stream).map_err(|e| e.to_string())?;
+        let mut request = url.into_client_request().map_err(|e| e.to_string())?;
+        if let Some(cookie) = cookie {
+            request.headers_mut().insert("Cookie", cookie.parse().map_err(|_| "unreadable cookie")?);
+        }
+        let (mut socket, _) = tungstenite::client_tls(request, stream).map_err(|e| e.to_string())?;
         let short = Some(Duration::from_millis(100));
         match socket.get_mut() {
             MaybeTlsStream::Plain(stream) => stream.set_read_timeout(short),
@@ -116,6 +126,56 @@ impl AgentClient {
         let _ = self.socket.close(None);
         let _ = self.socket.flush();
     }
+}
+
+/// A signed-in account: its session cookie and the workspace it owns.
+pub struct Account {
+    pub username: String,
+    pub password: String,
+    pub cookie: String,
+    pub workspace: String,
+}
+
+/// Posts to one of the sign-in routes and keeps the cookie it sets.
+pub fn authenticate(base: &str, action: &str, body: &Value) -> Result<Account, String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(30)))
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let url = format!("{}/agents/auth/{action}", base.trim_end_matches('/'));
+    let mut response = agent
+        .post(&url)
+        .header("Content-Type", "application/json")
+        .send(body.to_string())
+        .map_err(|e| e.to_string())?;
+    let status = response.status().as_u16();
+    let cookie = response
+        .headers()
+        .get("set-cookie")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(';').next())
+        .map(str::to_string);
+    let text = response.body_mut().read_to_string().map_err(|e| e.to_string())?;
+    let answer: Value = serde_json::from_str(&text).unwrap_or_default();
+    let field = |name: &str| answer[name].as_str().map(str::to_string);
+    match (status, cookie, field("username"), field("workspace")) {
+        (200, Some(cookie), Some(username), Some(workspace)) => {
+            let password = body["password"].as_str().unwrap_or_default().to_string();
+            Ok(Account { username, password, cookie, workspace })
+        }
+        _ => Err(field("error").unwrap_or_else(|| format!("{action} answered {status}"))),
+    }
+}
+
+/// A new account with a random name and password.
+pub fn sign_up(base: &str) -> Result<Account, String> {
+    let name = random_workspace().replace('-', "");
+    authenticate(
+        base,
+        "signup",
+        &json!({ "username": format!("test-{}", &name[..24]), "password": random_workspace() }),
+    )
 }
 
 /// A random id in the shape the app accepts.

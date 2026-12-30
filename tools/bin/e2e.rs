@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::process::{Child, Command, ExitCode, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
-use tools::agent_client::{AgentClient, random_workspace};
+use tools::agent_client::{Account, AgentClient, authenticate, random_workspace, sign_up};
 use tools::{pages, wrangler};
 
 const PORT: u16 = 8799;
@@ -73,8 +73,8 @@ fn gap() {
     sleep(Duration::from_millis(1600));
 }
 
-fn connect(base: &str, id: &str) -> Result<AgentClient, String> {
-    let mut client = AgentClient::connect(base, id)?;
+fn connect(base: &str, account: &Account) -> Result<AgentClient, String> {
+    let mut client = AgentClient::connect(base, account)?;
     client.until("the first state", WAIT, |_| true)?;
     Ok(client)
 }
@@ -108,21 +108,56 @@ fn checks() -> Result<(), String> {
 
     let guessable = format!("{base}/agents/rigging-agent/guessable");
     ensure(status_of(ureq::get(&guessable).call()) == 404, "guessable names are rejected")?;
-    ensure(AgentClient::connect(&base, "guessable").is_err(), "no socket for a guessable name")?;
+    let account = sign_up(&base)?;
+    let signed = Some(account.cookie.as_str());
+    ensure(AgentClient::connect_to(&base, "guessable", signed).is_err(), "no socket for a guessable name")?;
     ok("guessable workspace names are rejected");
 
-    let id = random_workspace();
-    let route = format!("{base}/agents/rigging-agent/{id}");
-    ensure(status_of(ureq::post(&route).send("{}")) == 404, "plain requests do not reach the object")?;
-    ensure(status_of(ureq::post(&format!("{route}/internal/save")).send("{}")) == 404, "internal routes are closed")?;
+    let route = format!("{base}/agents/rigging-agent/{}", account.workspace);
+    let post = |url: &str| status_of(ureq::post(url).header("Cookie", &account.cookie).send("{}"));
+    ensure(post(&route) == 404, "plain requests do not reach the object")?;
+    ensure(post(&format!("{route}/internal/save")) == 404, "internal routes are closed")?;
     ok("plain requests do not reach the object");
+
+    let stranger = sign_up(&base)?;
+    let theirs = Some(stranger.cookie.as_str());
+    ensure(AgentClient::connect_to(&base, &account.workspace, None).is_err(), "no socket without signing in")?;
+    ensure(AgentClient::connect_to(&base, &account.workspace, theirs).is_err(), "no socket for another's crew")?;
+    ensure(AgentClient::connect_to(&base, &random_workspace(), signed).is_err(), "no socket for an unowned id")?;
+    ensure(status_of(ureq::get(&route).call()) == 401, "plain requests need a session too")?;
+    let me = format!("{base}/agents/auth/me");
+    ensure(status_of(ureq::get(&me).header("Cookie", &account.cookie).call()) == 200, "the session is known")?;
+    let elsewhere = ureq::get(&me).header("Cookie", &account.cookie).header("Origin", "https://example.com");
+    ensure(status_of(elsewhere.call()) == 403, "another site cannot use the cookie")?;
+    ok("a crew is reached only by the account that owns it");
+
+    let login =
+        |password: &str| authenticate(&base, "login", &json!({ "username": account.username, "password": password }));
+    ensure(login("not-the-password").is_err_and(|e| e.contains("Wrong username or password")), "wrong password")?;
+    let again = login(&account.password)?;
+    ensure(again.workspace == account.workspace && again.cookie != account.cookie, "the same crew, a new session")?;
+    let out = ureq::post(&format!("{base}/agents/auth/logout")).header("Cookie", &again.cookie).send_empty();
+    ensure(status_of(out) == 204, "signed out")?;
+    ensure(AgentClient::connect(&base, &again).is_err(), "the ended session is refused")?;
+    let taken = json!({ "username": account.username, "password": "another-password" });
+    ensure(authenticate(&base, "signup", &taken).is_err_and(|e| e.contains("taken")), "names are unique")?;
+    let claim = json!({ "username": "claimant", "password": "another-password", "claim": account.workspace });
+    ensure(authenticate(&base, "signup", &claim)?.workspace != account.workspace, "an owned crew is not taken over")?;
+    let old = random_workspace();
+    let moving = json!({ "username": "returning", "password": "another-password", "claim": old });
+    ensure(authenticate(&base, "signup", &moving)?.workspace == old, "a crew from before accounts moves in")?;
+    for _ in 0..10 {
+        ensure(login("not-the-password").is_err(), "wrong password")?;
+    }
+    ensure(login(&account.password).is_err_and(|e| e.contains("15 minutes")), "guessing is locked out")?;
+    ok("sign-in, sign-out, unique names and the wrong-password lock work");
 
     let profile = json!({
         "crewName": "Varsity", "boat": "8+", "sex": "men", "age": "open", "weightClass": "heavy", "level": "club",
         "riggerType": "wing-bow", "blade": "smoothie", "erg2k": "6:30", "technique": "solid", "load": "ok",
         "stroke": "ok", "fade": false, "conditions": "neutral", "current": { "spread": 85, "inboard": 115, "length": 376 },
     });
-    let mut a = connect(&base, &id)?;
+    let mut a = connect(&base, &account)?;
 
     let mut bad: Value = profile.clone();
     bad["erg2k"] = json!("fast");
@@ -173,7 +208,7 @@ fn checks() -> Result<(), String> {
         a.send_text(&attempt.to_string())?;
     }
     sleep(Duration::from_millis(500));
-    let mut b = connect(&base, &id)?;
+    let mut b = connect(&base, &account)?;
     ensure(b.state().profile.as_ref().is_some_and(|p| p.load == Load::Heavy), "the profile survives")?;
     ensure(b.state().history.len() == 2, "the history survives")?;
     ok("memory persists across connections and clients cannot overwrite it");
@@ -194,11 +229,11 @@ fn checks() -> Result<(), String> {
     let args = json!([now.run_id, now.profile, now.recommendation, "forged", false]);
     b.send_text(&json!({ "type": "rpc", "id": "forged", "method": "saveResult", "args": args }).to_string())?;
     sleep(Duration::from_millis(500));
-    let c = connect(&base, &id)?;
+    let c = connect(&base, &account)?;
     ensure(c.state().explanation.as_deref() != Some("forged"), "a client cannot save results")?;
     ok("only the callable methods can be called");
 
-    let mut other = connect(&base, &random_workspace())?;
+    let mut other = connect(&base, &sign_up(&base)?)?;
     ensure(other.state().profile.is_none(), "a new workspace is empty")?;
     ok("workspaces are isolated");
 
@@ -221,12 +256,12 @@ fn checks() -> Result<(), String> {
     b.until("reset", WAIT, |s| s.profile.is_none() && s.history.is_empty())?;
     ok("erase clears memory");
 
-    ensure(AgentClient::connect(&base, "account-budget").is_err(), "no socket for the shared count")?;
+    ensure(AgentClient::connect_to(&base, "account-budget", signed).is_err(), "no socket for the shared count")?;
     // Six requests so far have counted: two recommendations and four chat messages above. New workspaces get
     // round the per-workspace limit, but not this one.
     let mut answered = 6;
     loop {
-        let mut fresh = connect(&base, &random_workspace())?;
+        let mut fresh = connect(&base, &sign_up(&base)?)?;
         fresh.chat("hello")?;
         fresh.until("a reply", WAIT, |s| s.messages.len() == 2)?;
         if fresh.state().messages[1].text.contains("today's limit") {
@@ -238,7 +273,7 @@ fn checks() -> Result<(), String> {
     ensure(answered == AI_LIMIT, &format!("{answered} requests were answered, not {AI_LIMIT}"))?;
     ok("the daily AI limit holds across workspaces");
 
-    let mut late = connect(&base, &random_workspace())?;
+    let mut late = connect(&base, &sign_up(&base)?)?;
     late.analyze(&profile)?;
     late.until("numbers", WAIT, |s| s.status == Status::Idle && s.recommendation.is_some())?;
     ensure(late.state().explanation.as_deref().is_some_and(|e| e.contains("today's limit")), "it says why")?;

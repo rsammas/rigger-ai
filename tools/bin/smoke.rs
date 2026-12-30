@@ -6,7 +6,7 @@ use shared::types::Status;
 use std::process::ExitCode;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
-use tools::agent_client::{AgentClient, random_workspace};
+use tools::agent_client::{Account, AgentClient, sign_up};
 use tools::pages;
 
 fn target(arg: &str) -> Result<String, String> {
@@ -24,10 +24,15 @@ fn target(arg: &str) -> Result<String, String> {
 
 /// Connects to the crew's agent. For a few seconds after a deploy a request can still reach the version before,
 /// whose messages may differ, and the socket stays on that version. So a silent one is replaced.
-fn connect(url: &str, workspace: &str) -> Result<AgentClient, String> {
+fn connect(url: &str, account: &mut Option<Account>) -> Result<AgentClient, String> {
     let end = Instant::now() + Duration::from_secs(120);
     loop {
-        let attempt = AgentClient::connect(url, workspace).and_then(|mut client| {
+        // The version before may not have accounts, so signing up is retried too.
+        let signed_in = match account {
+            Some(account) => Ok(&*account),
+            None => sign_up(url).map(|new| &*account.insert(new)),
+        };
+        let attempt = signed_in.and_then(|account| AgentClient::connect(url, account)).and_then(|mut client| {
             client.until("the first state", Duration::from_secs(10), |_| true)?;
             Ok(client)
         });
@@ -75,7 +80,7 @@ fn run() -> Result<(), String> {
     }
     println!("ok - page is served at {url}");
 
-    let mut client = connect(&url, &random_workspace())?;
+    let mut client = connect(&url, &mut None)?;
     let result = exercise(&mut client);
     if let Err(error) = client.reset() {
         eprintln!("could not erase the test crew: {error}");
