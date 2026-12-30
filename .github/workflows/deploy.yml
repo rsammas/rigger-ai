@@ -1,6 +1,6 @@
 name: Deploy
 
-# Merge to main: deploy staging, smoke test it, wait for approval, deploy production.
+# Merge to main: deploy staging, smoke test it, get approval if it is needed, deploy production.
 # Setup is in docs/DEPLOY.md. Nothing runs until the DEPLOY_ENABLED repository variable is "true".
 on:
   push:
@@ -19,18 +19,31 @@ jobs:
     if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      deployments: read # what is in production now
+      pull-requests: read # which pull requests have been merged since
+    outputs:
+      # "true" means the separate approve job has to run; see docs/DEPLOY.md.
+      needs_approval: ${{ steps.gate.outputs.needs_approval }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       # GitHub creates a missing environment with no protection, so fail closed if the setup is incomplete.
       - name: Check that the environments are protected
+        id: environments
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/production" \
-            --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length')
-          if [ "$reviewers" -lt 1 ]; then
-            echo "::error::The production environment has no required reviewer. See docs/DEPLOY.md."
-            exit 1
-          fi
+          reviewers() {
+            gh api "repos/$GITHUB_REPOSITORY/environments/$1" \
+              --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length'
+          }
           for name in staging production; do
             limited=$(gh api "repos/$GITHUB_REPOSITORY/environments/$name" --jq '.deployment_branch_policy != null')
             if [ "$limited" != "true" ]; then
@@ -38,6 +51,25 @@ jobs:
               exit 1
             fi
           done
+          # A reviewer on production means every release waits there.
+          production=$(reviewers production)
+          if [ "$production" -gt 0 ]; then
+            echo "automatic=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A missing environment makes gh fail and print its error body, so take 0 from the exit status.
+          approval=$(reviewers production-approval) || approval=0
+          if [ "$approval" -lt 1 ]; then
+            echo "::error::Neither production nor production-approval has a required reviewer. See docs/DEPLOY.md."
+            exit 1
+          fi
+          echo "automatic=true" >> "$GITHUB_OUTPUT"
+      - name: Decide whether this release needs approval
+        id: gate
+        if: steps.environments.outputs.automatic == 'true'
+        run: node scripts/release-gate.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   staging:
     needs: guard
@@ -69,11 +101,25 @@ jobs:
       - name: Smoke test staging
         run: node test/smoke.mjs "$RUNNER_TEMP/deploy.ndjson"
 
+  approve:
+    needs: [guard, staging]
+    if: needs.guard.outputs.needs_approval == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production-approval # waits here for a reviewer; holds no secrets
+    steps:
+      - run: echo "Approved"
+
   production:
-    needs: staging
+    needs: [guard, staging, approve]
+    # Runs after an approval, or when none was needed. A rejected or failed job stops it.
+    if: >-
+      !cancelled() && needs.guard.result == 'success' && needs.staging.result == 'success' &&
+      (needs.approve.result == 'success' ||
+       (needs.approve.result == 'skipped' && needs.guard.outputs.needs_approval != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: production # waits here for a reviewer
+    environment: production
     steps:
       # Approving an old run after a newer merge would roll production back.
       - name: Check that this is still the latest main
