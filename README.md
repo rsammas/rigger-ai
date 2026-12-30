@@ -70,6 +70,12 @@ GitHub Actions runs all of these checks on every pull request (`.github/workflow
 
 Enter an 8+, men, open, club, Smoothie blade, current spread 85, inboard 115, length 376, 2k of 6:30. Press **Recommend rigging**. Then type "The load felt heavy today" in the chat.
 
+## Keeping a crew
+
+- **Crew code.** After a recommendation, the page shows a code that holds what you entered about the crew. Save it, paste it back later, change what is different, and save the new one. The code is decoded in the browser and checked like the form. It is encoded, not encrypted, so it can be read by anyone you give it to.
+- **New chat** clears the conversation and keeps the crew, its numbers and its history. **Erase memory** removes all of them.
+- **Red numbers.** Current-rig fields you leave blank show the rules' recommended value in red, marked “(AI)”. They are never treated as measurements of your boat unless you type over them.
+
 ## Adding features
 
 Put a document describing a feature into [`development/submissions/`](development/README.md). That page explains how it gets built or declined.

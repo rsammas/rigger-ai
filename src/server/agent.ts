@@ -92,10 +92,14 @@ export class RiggingAgent extends Agent<Env, AgentState> {
     const text = typeof input === "string" ? input.trim().slice(0, 1000).toWellFormed() : "";
     if (!text) throw new Error("Type a message first.");
     this.throttle();
-    this.say({ id: crypto.randomUUID(), role: "user", text });
+    const asked = crypto.randomUUID();
+    this.say({ id: asked, role: "user", text });
+    // False once the coach has cleared the chat, so an answer still on its way is dropped.
+    const stillAsked = () => this.state.messages.some((m) => m.id === asked);
 
     if (this.state.profile) {
       const report = await readReport(this.env.AI, text, this.state);
+      if (!stillAsked()) return;
       if (report.action === "rerun") {
         this.say({ id: crypto.randomUUID(), role: "assistant", text: report.note });
         await this.startRun(report.profile, true);
@@ -114,7 +118,14 @@ export class RiggingAgent extends Agent<Env, AgentState> {
       console.error("chat failed", error);
       reply = "I could not reach the model just now. Try again in a moment.";
     }
+    if (!stillAsked()) return;
     this.say({ id: crypto.randomUUID(), role: "assistant", text: reply });
+  }
+
+  /** Clears the chat and keeps the crew. */
+  @callable()
+  async newChat() {
+    this.setState({ ...this.state, messages: [] });
   }
 
   @callable()

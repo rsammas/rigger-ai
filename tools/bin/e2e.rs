@@ -199,6 +199,14 @@ fn checks() -> Result<(), String> {
     ensure(other.state().profile.is_none(), "a new workspace is empty")?;
     ok("workspaces are isolated");
 
+    let before = b.state().clone();
+    b.new_chat()?;
+    b.until("new chat", WAIT, |s| s.messages.is_empty())?;
+    let after = b.state();
+    ensure(after.profile == before.profile && after.history == before.history, "the crew and history are kept")?;
+    ensure(after.recommendation == before.recommendation, "the recommendation is kept")?;
+    ok("a new chat keeps the crew");
+
     // Messages are cut at 1000 JavaScript characters, which here falls in the middle of the emoji. The half
     // left over must not be stored: neither the page nor the Rust can read it.
     other.chat(&format!("{}\u{1F6A3}", "a".repeat(999)))?;

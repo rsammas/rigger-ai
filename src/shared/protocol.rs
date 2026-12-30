@@ -21,10 +21,13 @@ impl Call {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "camelCase")]
 pub enum Method {
     Analyze,
     Chat,
+    /// Clears the chat and keeps the crew.
+    NewChat,
+    /// Erases the crew, the chat and the history.
     Reset,
 }
 
