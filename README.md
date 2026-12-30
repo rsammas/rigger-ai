@@ -7,21 +7,19 @@ An AI assistant that gives rowing coaches starting rigging numbers for a crew, e
 | Requirement | Where it is |
 |---|---|
 | LLM | Llama 3.3 70B on Workers AI (`src/shared/llm.rs`) |
-| Workflow / coordination | Cloudflare Workflows (`src/server/shim.mjs`, `src/server/workflow.rs`) coordinated by a Durable Object (`src/server/agent.rs`) |
+| Workflow / coordination | Cloudflare Workflows (`src/server/workflow.ts`) coordinated by an agent on the [Cloudflare Agents SDK](https://developers.cloudflare.com/agents/) (`src/server/agent.ts`) |
 | User input via chat | Form and chat over a WebSocket, served as Workers static assets (`src/client`) |
-| Memory / state | Durable Object state, synced to the browser, plus SQLite history, one per coach workspace |
+| Memory / state | Agent (Durable Object) state, synced to the browser, plus SQLite history, one per coach workspace |
 
 Workers static assets is used in place of Pages, so the UI and API deploy as one Worker.
 
-## Written in Rust
+## Written mostly in Rust
 
-The Worker, the rigging rules, the web page (Leptos, compiled to WebAssembly), the tests and the tools are Rust. What is left in other languages:
+The rigging rules, the input checks, everything said to the model, the web page (Leptos, compiled to WebAssembly), the tests and the tools are Rust. What is left in other languages:
 
-- `src/server/shim.mjs`: the Workflow class, which has to be JavaScript because [workers-rs](https://github.com/cloudflare/workers-rs) cannot define one yet. It only orders the steps.
+- `src/server/*.ts`: the agent, the Workflow and the Worker's routing. They use the Cloudflare Agents SDK, which is TypeScript only. They keep state, order the steps and call the Rust (`src/server/lib.rs`, compiled to WebAssembly).
 - `test/fake-ai/index.js`: the 18-line stand-in for Workers AI in the end-to-end test.
 - HTML, CSS and configuration, and `wrangler` (with the npm scripts that call it) for local runs and deploys.
-
-It does not use the Cloudflare Agents SDK, which is TypeScript only. A plain Durable Object does that job, and reads the state the earlier SDK version saved.
 
 ## How it works
 
@@ -43,7 +41,7 @@ Needs Rust (the version in `rust-toolchain.toml`; [rustup](https://rustup.rs) pi
 
 ```sh
 rustup toolchain install
-cargo install --locked worker-build@0.10.0 trunk@0.22.3
+cargo install --locked wasm-pack@0.15.2 trunk@0.22.3
 npm install
 npx wrangler login
 npm run dev        # builds, then serves on http://localhost:8787

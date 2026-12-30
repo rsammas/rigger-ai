@@ -241,3 +241,44 @@ pub fn repeated_load(message: &str, profile: &Profile) -> Option<Load> {
     let load = plain_report(&said.text).load?;
     (said.all && load == profile.load).then_some(load)
 }
+
+/// What to do with a chat message once the crew has been analysed.
+#[derive(Debug, serde::Serialize)]
+#[serde(tag = "action", rename_all = "lowercase")]
+pub enum Report {
+    /// It reported something new: confirm it, then recalculate with this profile.
+    Rerun { profile: Box<Profile>, note: String },
+    /// Nothing to recalculate, and the answer is already known.
+    Reply { text: String },
+    /// Anything else is for the model to answer.
+    Answer,
+}
+
+/// Reads a chat message for new facts about the crew. A model failure is returned for the caller to log.
+pub async fn read_report(
+    ai: &impl Llm,
+    message: &str,
+    profile: &Profile,
+    rec: Option<&Recommendation>,
+) -> (Report, Option<String>) {
+    let (changes, failure) = extract_changes(ai, message, profile).await;
+    if !changes.is_empty()
+        && let Some(next) = apply_changes(profile, &changes)
+    {
+        let note = format!("Noted {}. Recalculating.", describe_changes(&changes));
+        return (Report::Rerun { profile: Box::new(next), note }, failure);
+    }
+    // The same report again gives the same numbers, so ask for what has changed instead of guessing.
+    if changes.is_empty()
+        && let Some(again) = repeated_load(message, profile)
+        && let Some(rec) = rec
+    {
+        let (t, again) = (&rec.targets, again.word());
+        let text = format!(
+            "Load is already recorded as {again}, so the numbers stay at spread/span {}, inboard {}, length {} cm. If you have made that change and it still feels {again}, tell me what is on the boat now (spread or span, inboard and length) and I will work from those.",
+            t.spread, t.inboard, t.length
+        );
+        return (Report::Reply { text }, failure);
+    }
+    (Report::Answer, failure)
+}
