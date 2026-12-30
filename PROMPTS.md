@@ -119,6 +119,14 @@ This reworded app messages that stayed close to a source's phrasing. No numbers 
 
 This added `scripts/release-gate.mjs`, an approval job in the deploy workflow, and the matching rules.
 
+### 15. New chat, crew codes and filled-in rigging numbers (2026-12-30)
+
+> Add a feature:
+> Allow for resetting the chat/session without losing the crew data.
+> Also, make a crew data code, that can be submitted to restore the configured settings. A coach would just put in the code from the previous run, make adjustments as needed, then save his previous code. Fill in all the missing rigging numbers —don’t just tell the user in the chat. Make numbers you add red to indicate they were ai generated.
+
+This added a “New chat” button, `src/shared/code.rs` for crew codes, and the red filled-in fields. The filled numbers come from the rigging rules, not from the model.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/server/llm.ts`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extractChanges`).

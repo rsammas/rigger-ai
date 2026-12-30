@@ -1,11 +1,13 @@
 //! The crew form. Its fields start from the saved profile and are read back when submitted.
 use leptos::prelude::*;
 use serde_json::{Map, Value, json};
-use shared::types::{Boat, Profile};
+use shared::types::{Boat, Profile, Setting, Targets};
 use wasm_bindgen::JsCast;
-use web_sys::{FormData, HtmlFormElement};
+use web_sys::{FormData, HtmlFormElement, HtmlInputElement};
 
-fn to_profile(data: &FormData) -> Value {
+/// `suggested` names the measurements the coach did not enter. They are left out,
+/// so a number the app filled in is never treated as a measurement of the boat.
+fn to_profile(data: &FormData, suggested: &[&str]) -> Value {
     let text = |name: &str| data.get(name).as_string().unwrap_or_default();
     // A blank number is left out; anything unreadable is sent as text so it is rejected with a message.
     let number = |target: &mut Map<String, Value>, name: &str| {
@@ -40,8 +42,10 @@ fn to_profile(data: &FormData) -> Value {
         number(&mut profile, name);
     }
     let mut current = Map::new();
-    for name in ["spread", "inboard", "length", "height", "pitch"] {
-        number(&mut current, name);
+    for name in Setting::ALL.map(Setting::word) {
+        if !suggested.contains(&name) {
+            number(&mut current, name);
+        }
     }
     profile.insert("current".into(), Value::Object(current));
     profile.insert("fade".into(), json!(text("fade") == "on"));
@@ -69,8 +73,47 @@ fn number(name: &'static str, label: impl IntoView + 'static, value: Option<f64>
     view! { <label>{label}<input name=name type="number" step="any" value=value.map(|n| n.to_string()).unwrap_or_default() /></label> }
 }
 
+/// A measurement on the boat. One the coach has left blank shows the app's recommended number,
+/// in red, until the coach types over it.
+fn measurement(
+    setting: Setting,
+    label: impl IntoView + 'static,
+    own: Option<f64>,
+    edited: RwSignal<bool>,
+    targets: Signal<Option<Targets>>,
+) -> impl IntoView {
+    let field = NodeRef::<leptos::html::Input>::new();
+    let suggestion = Memo::new(move |_| {
+        (own.is_none() && !edited.get()).then(|| targets.with(|t| t.as_ref().map(|t| t.field(setting)))).flatten()
+    });
+    // The field is only written while the coach has not typed in it, so typing is never overwritten.
+    Effect::new(move |_| {
+        let value = suggestion.get();
+        let Some(input) = field.get() else { return };
+        let input: &HtmlInputElement = &input;
+        if own.is_none() && !edited.get_untracked() {
+            input.set_value(value.as_deref().unwrap_or_default());
+        }
+    });
+    view! {
+        <label class:ai=move || suggestion.with(Option::is_some)>
+            <span>{label}{move || suggestion.with(Option::is_some).then_some(" (AI)")}</span>
+            <input
+                node_ref=field
+                name=setting.word()
+                type="number"
+                step="any"
+                value=own.map(|n| n.to_string()).unwrap_or_default()
+                on:input=move |_| edited.set(true)
+            />
+        </label>
+    }
+}
+
+/// `targets` is the recommendation that belongs to `profile`, once there is one.
 pub fn crew_form(
     profile: Option<Profile>,
+    targets: Signal<Option<Targets>>,
     busy: impl Fn() -> bool + Send + 'static,
     on_submit: impl Fn(Value) + 'static,
 ) -> impl IntoView {
@@ -79,11 +122,24 @@ pub fn crew_form(
     let current = p.map(|p| p.current.clone()).unwrap_or_default();
     let text = |f: fn(&Profile) -> &String| p.map(|p| f(p).clone()).unwrap_or_default();
 
+    // Numbers for one kind of boat mean nothing for another, so they go away if the boat is changed.
+    let saved_boat = p.map(|p| p.boat);
+    let targets = Signal::derive(move || targets.get().filter(|_| saved_boat == Some(boat.get())));
+    let edited = Setting::ALL.map(|_| RwSignal::new(false));
+    let own = Setting::ALL.map(|s| current.get(s));
+    let [spread, inboard, length, height, pitch] = edited;
+
     let submit = move |event: leptos::ev::SubmitEvent| {
         event.prevent_default();
         let form = event.current_target().and_then(|t| t.dyn_into::<HtmlFormElement>().ok());
         if let Some(data) = form.and_then(|f| FormData::new_with_form(&f).ok()) {
-            on_submit(to_profile(&data));
+            let suggested: Vec<&str> = Setting::ALL
+                .iter()
+                .zip(own.iter().zip(edited))
+                .filter(|(_, (own, edited))| own.is_none() && !edited.get_untracked())
+                .map(|(setting, _)| setting.word())
+                .collect();
+            on_submit(to_profile(&data, &suggested));
         }
     };
 
@@ -122,11 +178,16 @@ pub fn crew_form(
             </fieldset>
             <fieldset>
                 <legend>"Current rigging (cm, optional)"</legend>
-                {number("spread", move || if boat.get().is_scull() { "Span" } else { "Spread" }, current.spread)}
-                {number("inboard", "Inboard", current.inboard)}
-                {number("length", "Oar length", current.length)}
-                {number("height", "Height", current.height)}
-                {number("pitch", "Pitch (degrees)", current.pitch)}
+                {measurement(Setting::Spread, move || if boat.get().is_scull() { "Span" } else { "Spread" }, current.spread, spread, targets)}
+                {measurement(Setting::Inboard, "Inboard", current.inboard, inboard, targets)}
+                {measurement(Setting::Length, "Oar length", current.length, length, targets)}
+                {measurement(Setting::Height, "Height", current.height, height, targets)}
+                {measurement(Setting::Pitch, "Pitch (degrees)", current.pitch, pitch, targets)}
+                {move || targets.with(Option::is_some).then(|| view! {
+                    <p class="wide ai-note">
+                        "Red (AI) numbers were added by the app from its rigging rules. They are not measurements of your boat, and they are not saved as yours unless you type over them."
+                    </p>
+                })}
             </fieldset>
             <fieldset>
                 <legend>"Strength and what you see"</legend>

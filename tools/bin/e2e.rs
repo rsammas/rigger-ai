@@ -186,6 +186,14 @@ fn checks() -> Result<(), String> {
     ensure(other.state().profile.is_none(), "a new workspace is empty")?;
     ok("workspaces are isolated");
 
+    let before = b.state().clone();
+    b.new_chat()?;
+    b.until("new chat", WAIT, |s| s.messages.is_empty())?;
+    let after = b.state();
+    ensure(after.profile == before.profile && after.history == before.history, "the crew and history are kept")?;
+    ensure(after.recommendation == before.recommendation, "the recommendation is kept")?;
+    ok("a new chat keeps the crew");
+
     b.reset()?;
     b.until("reset", WAIT, |s| s.profile.is_none() && s.history.is_empty())?;
     ok("erase clears memory");

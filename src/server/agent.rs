@@ -114,6 +114,7 @@ impl DurableObject for RiggingAgent {
         let result = match call.method {
             Method::Analyze => self.analyze(&workspace, &call.args).await,
             Method::Chat => self.chat(&workspace, &call.args).await,
+            Method::NewChat => self.new_chat(),
             Method::Reset => self.reset(),
         };
         // The browser may have gone while the model was answering.
@@ -321,7 +322,8 @@ impl RiggingAgent {
             return Err("Type a message first.".into());
         }
         self.throttle()?;
-        self.say(random_uuid(), Role::User, text.clone()).map_err(internal)?;
+        let asked = random_uuid();
+        self.say(asked.clone(), Role::User, text.clone()).map_err(internal)?;
 
         let model = ai(&self.env);
         if let Some(profile) = self.load().map_err(internal)?.profile {
@@ -331,6 +333,9 @@ impl RiggingAgent {
             };
             if let Some(error) = failure {
                 console_error!("extraction failed: {error}");
+            }
+            if !self.still_asked(&asked)? {
+                return Ok(());
             }
             if !changes.is_empty()
                 && let Some(next) = llm::apply_changes(&profile, &changes)
@@ -365,7 +370,19 @@ impl RiggingAgent {
             console_error!("chat failed: {error}");
             "I could not reach the model just now. Try again in a moment.".into()
         });
+        if !self.still_asked(&asked)? {
+            return Ok(());
+        }
         self.say(random_uuid(), Role::Assistant, reply).map_err(internal)
+    }
+
+    /// False once the coach has cleared the chat, so an answer still on its way is dropped.
+    fn still_asked(&self, id: &str) -> std::result::Result<bool, String> {
+        Ok(self.load().map_err(internal)?.messages.iter().any(|m| m.id == id))
+    }
+
+    fn new_chat(&self) -> CallResult {
+        self.update(|s| s.messages.clear()).map_err(internal)
     }
 
     fn reset(&self) -> CallResult {

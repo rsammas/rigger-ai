@@ -101,6 +101,10 @@ impl AgentClient {
         self.call(Method::Chat, json!(text))
     }
 
+    pub fn new_chat(&mut self) -> Result<(), String> {
+        self.call(Method::NewChat, Value::Null)
+    }
+
     pub fn reset(&mut self) -> Result<(), String> {
         self.call(Method::Reset, Value::Null)
     }

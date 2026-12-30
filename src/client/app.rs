@@ -2,10 +2,11 @@ use crate::connection::Connection;
 use crate::form::crew_form;
 use leptos::prelude::*;
 use serde_json::{Value, json};
+use shared::code;
 use shared::protocol::Method;
 use shared::sources::SourceId;
 use shared::types::*;
-use wasm_bindgen::JsValue;
+use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 fn source_link(id: SourceId) -> impl IntoView {
@@ -123,6 +124,12 @@ fn local_time(iso: &str) -> String {
     String::from(date.to_locale_string("default", &JsValue::UNDEFINED))
 }
 
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_namespace = ["navigator", "clipboard"], js_name = writeText)]
+    fn write_clipboard(text: &str) -> Result<js_sys::Promise, JsValue>;
+}
+
 #[component]
 pub fn App() -> impl IntoView {
     let state = RwSignal::new(None::<AgentState>);
@@ -132,6 +139,8 @@ pub fn App() -> impl IntoView {
     let draft = RwSignal::new(String::new());
     let sending = RwSignal::new(false);
     let form_key = RwSignal::new(0u32);
+    let pasted = RwSignal::new(String::new());
+    let copied = RwSignal::new(false);
 
     let call = move |method: Method, args: Value| {
         error.set(String::new());
@@ -153,6 +162,18 @@ pub fn App() -> impl IntoView {
     let messages = Memo::new(move |_| state.with(|s| s.as_ref().map(|s| s.messages.clone()).unwrap_or_default()));
     let history = Memo::new(move |_| state.with(|s| s.as_ref().map(|s| s.history.clone()).unwrap_or_default()));
     let busy = move || !connected.get() || status.get().0 == Status::Running;
+    // Only a finished run's numbers belong to the saved profile.
+    let targets = Signal::derive(move || {
+        state.with(|s| {
+            let s = s.as_ref().filter(|s| s.status == Status::Idle)?;
+            s.recommendation.as_ref().map(|r| r.targets.clone())
+        })
+    });
+    let crew_code = Memo::new(move |_| state.with(|s| s.as_ref().and_then(|s| s.profile.as_ref()).map(code::encode)));
+    Effect::new(move |_| {
+        crew_code.track();
+        copied.set(false);
+    });
 
     // A new run or an erase replaces the form's elements, so its fields start again from the saved profile.
     // (Updating the old elements in place would leave fields the coach had touched showing old values.)
@@ -161,6 +182,7 @@ pub fn App() -> impl IntoView {
             <For each=move || [(form_key.get(), run_id.get())] key=Clone::clone let:_key>
                 {crew_form(
                     state.with_untracked(|s| s.as_ref().and_then(|s| s.profile.clone())),
+                    targets,
                     busy,
                     move |p| {
                         let done = call(Method::Analyze, p);
@@ -170,6 +192,69 @@ pub fn App() -> impl IntoView {
                     },
                 )}
             </For>
+        }
+    };
+
+    let restore = move |event: leptos::ev::SubmitEvent| {
+        event.prevent_default();
+        let profile = match code::decode(&pasted.get_untracked()) {
+            Ok(profile) => profile,
+            Err(problem) => return error.set(problem),
+        };
+        let done = call(Method::Analyze, json!(profile));
+        spawn_local(async move {
+            if done.await {
+                pasted.set(String::new());
+                // The form starts again even if the restored crew matches what was typed over.
+                form_key.update(|k| *k += 1);
+            }
+        });
+    };
+
+    let copy = move |_| {
+        let Some(text) = crew_code.get_untracked() else { return };
+        spawn_local(async move {
+            let written = match write_clipboard(&text) {
+                Ok(promise) => wasm_bindgen_futures::JsFuture::from(promise).await.is_ok(),
+                Err(_) => false,
+            };
+            if written {
+                copied.set(true);
+            } else {
+                error.set("Could not copy. Select the code and copy it by hand.".into());
+            }
+        });
+    };
+
+    let new_chat = move |_| {
+        let done = call(Method::NewChat, Value::Null);
+        spawn_local(async move {
+            done.await;
+        });
+    };
+
+    let codes = move || {
+        view! {
+            <section class="code">
+                <h2>"Crew code"</h2>
+                {move || crew_code.get().map(|text| view! {
+                    <p class="muted">
+                        "Save this to bring these settings back later. It holds what you last submitted, including the crew name, erg times, weights and notes, so share it with care."
+                    </p>
+                    <textarea aria-label="Your crew code" readonly=true rows="4" prop:value=text></textarea>
+                    <button type="button" on:click=copy>{move || if copied.get() { "Copied" } else { "Copy code" }}</button>
+                })}
+                <form class="send" on:submit=restore>
+                    <input
+                        aria-label="Saved crew code"
+                        placeholder="Paste a saved crew code"
+                        autocomplete="off"
+                        prop:value=move || pasted.get()
+                        on:input=move |e| pasted.set(event_target_value(&e))
+                    />
+                    <button disabled=busy>"Restore"</button>
+                </form>
+            </section>
         }
     };
 
@@ -206,6 +291,7 @@ pub fn App() -> impl IntoView {
             view! {
                 <div class="columns">
                     <div>
+                        {codes()}
                         {form}
                         <button class="link" on:click=erase>"Erase memory"</button>
                     </div>
@@ -238,6 +324,14 @@ pub fn App() -> impl IntoView {
                                     {move || if sending.get() { "Thinking…" } else { "Send" }}
                                 </button>
                             </form>
+                            <button
+                                type="button"
+                                class="link"
+                                disabled=move || busy() || sending.get() || messages.with(Vec::is_empty)
+                                on:click=new_chat
+                            >
+                                "New chat (keeps the crew)"
+                            </button>
                         </section>
                         {move || {
                             let history = history.get();
