@@ -27,6 +27,10 @@ path = "bin/smoke.rs"
 name = "e2e"
 path = "bin/e2e.rs"
 
+[[bin]]
+name = "release-gate"
+path = "bin/release-gate.rs"
+
 [dependencies]
 shared.workspace = true
 serde_json.workspace = true

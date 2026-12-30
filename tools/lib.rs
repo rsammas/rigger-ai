@@ -2,6 +2,7 @@
 pub mod agent_client;
 pub mod eval_checks;
 pub mod pages;
+pub mod release_gate;
 pub mod submissions;
 pub mod workflow_failures;
 pub mod wrangler;
