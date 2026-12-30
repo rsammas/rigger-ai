@@ -12,7 +12,7 @@ const BUDGET = "account-budget";
 export const OVER_LIMIT_EXPLANATION =
   "The AI explanation is unavailable: the app has reached today's limit for AI requests. The numbers come from the rigging rules and are unaffected. The limit resets at midnight UTC.";
 const OVER_LIMIT_REPLY =
-  "The app has reached today's limit for AI requests, so I cannot answer that until midnight UTC. The form still gives rigging numbers.";
+  "I could not reach the model: the app has reached today's limit for AI requests, which resets at midnight UTC. The form still gives rigging numbers.";
 // Stands in for Workers AI once the limit is reached. Plain load and 2k reports are still read without it.
 const NO_MODEL = {
   run: async () => {
