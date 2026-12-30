@@ -22,8 +22,27 @@ fn target(arg: &str) -> Result<String, String> {
     Ok(if found.starts_with("http") { found } else { format!("https://{found}") })
 }
 
+/// Connects to the crew's agent. For a few seconds after a deploy a request can still reach the version before,
+/// whose messages may differ, and the socket stays on that version. So a silent one is replaced.
+fn connect(url: &str, workspace: &str) -> Result<AgentClient, String> {
+    let end = Instant::now() + Duration::from_secs(120);
+    loop {
+        let attempt = AgentClient::connect(url, workspace).and_then(|mut client| {
+            client.until("the first state", Duration::from_secs(10), |_| true)?;
+            Ok(client)
+        });
+        match attempt {
+            Ok(client) => return Ok(client),
+            Err(error) if Instant::now() > end => return Err(error),
+            Err(error) => {
+                println!("waiting for the new version: {error}");
+                sleep(Duration::from_secs(5));
+            }
+        }
+    }
+}
+
 fn exercise(client: &mut AgentClient) -> Result<(), String> {
-    client.until("the first state", Duration::from_secs(30), |_| true)?;
     client.analyze(&json!({
         "crewName": "Smoke test", "boat": "8+", "sex": "men", "age": "open", "weightClass": "heavy", "level": "club",
         "riggerType": "wing-bow", "blade": "smoothie", "erg2k": "6:30", "technique": "solid", "load": "ok",
@@ -56,7 +75,7 @@ fn run() -> Result<(), String> {
     }
     println!("ok - page is served at {url}");
 
-    let mut client = AgentClient::connect(&url, &random_workspace())?;
+    let mut client = connect(&url, &random_workspace())?;
     let result = exercise(&mut client);
     if let Err(error) = client.reset() {
         eprintln!("could not erase the test crew: {error}");
