@@ -1,5 +1,7 @@
 //! The web page, compiled to WebAssembly.
 #[cfg(target_arch = "wasm32")]
+mod account;
+#[cfg(target_arch = "wasm32")]
 mod app;
 #[cfg(target_arch = "wasm32")]
 mod connection;

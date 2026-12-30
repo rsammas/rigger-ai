@@ -1,9 +1,13 @@
 import { Agent, callable, getAgentByName, type Connection } from "agents";
 import { answer, initialState, parseProfile, readReport, type AgentState, type ChatMessage, type HistoryItem, type Profile, type Recommendation } from "./core";
+import { SESSION_SECONDS } from "./auth";
+import { hashPassword, randomHex, sameHash, sha256 } from "./password";
 
 const MAX_MESSAGES = 40;
 const MIN_GAP_MS = 1500;
 const MAX_PER_HOUR = 60;
+const MAX_WRONG_PASSWORDS = 10;
+const LOCK_MS = 15 * 60 * 1000;
 // Requests that may use Workers AI in one UTC day, across every workspace. DAILY_AI_LIMIT overrides it.
 const DAILY_AI_LIMIT = 150;
 // The one object that keeps that count. It is not a workspace id, so no browser can connect to it.
@@ -21,8 +25,12 @@ const NO_MODEL = {
 } as unknown as Ai;
 
 type HistoryRow = { id: string; at: string; profile: string; rec: string };
+type AccountRow = { salt: string; hash: string; workspace: string; wrong: number; locked_until: number };
 
-/** One Durable Object per crew workspace: state, chat memory and recommendation history. */
+/**
+ * One Durable Object per crew workspace: state, chat memory and recommendation history. The same class also keeps
+ * each account ("account:<name>") and the shared daily count. None of the methods for those are callable.
+ */
 export class RiggingAgent extends Agent<Env, AgentState> {
   initialState: AgentState = initialState();
 
@@ -31,6 +39,68 @@ export class RiggingAgent extends Agent<Env, AgentState> {
   onStart() {
     this.sql`CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, at TEXT NOT NULL, profile TEXT NOT NULL, rec TEXT NOT NULL, explanation TEXT NOT NULL)`;
     this.sql`CREATE TABLE IF NOT EXISTS budget (day TEXT PRIMARY KEY, used INTEGER NOT NULL)`;
+    this.sql`CREATE TABLE IF NOT EXISTS owner (one INTEGER PRIMARY KEY CHECK (one = 1), username TEXT NOT NULL)`;
+    this.sql`CREATE TABLE IF NOT EXISTS account (one INTEGER PRIMARY KEY CHECK (one = 1), salt TEXT NOT NULL,
+      hash TEXT NOT NULL, workspace TEXT NOT NULL, wrong INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0)`;
+    this.sql`CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL)`;
+  }
+
+  /** On a workspace: records whose it is. False if it is already someone else's. */
+  claimFor(username: string): boolean {
+    this.sql`INSERT OR IGNORE INTO owner (one, username) VALUES (1, ${username})`;
+    return this.sql<{ username: string }>`SELECT username FROM owner`[0]?.username === username;
+  }
+
+  /** On a workspace: closes its sockets after a sign-out. */
+  disconnectAll(): void {
+    for (const connection of this.getConnections()) connection.close(4001, "Signed out");
+  }
+
+  hasAccount(): boolean {
+    return this.sql`SELECT 1 FROM account`.length > 0;
+  }
+
+  /** Returns a new session's token, or null if the account exists. */
+  async createAccount(password: string, workspace: string): Promise<string | null> {
+    const salt = randomHex(16);
+    const hash = await hashPassword(password, salt);
+    const made = this.sql`INSERT INTO account (one, salt, hash, workspace) VALUES (1, ${salt}, ${hash}, ${workspace})
+      ON CONFLICT(one) DO NOTHING RETURNING one`;
+    return made.length ? this.startSession() : null;
+  }
+
+  async signIn(password: string): Promise<{ token: string; workspace: string } | "locked" | null> {
+    const row = this.sql<AccountRow>`SELECT * FROM account`[0];
+    if (!row) return null;
+    const now = Date.now();
+    if (row.locked_until > now) return "locked";
+    // Counted before the slow hash, so attempts made at the same moment all count.
+    const [{ wrong }] = this.sql<{ wrong: number }>`UPDATE account SET wrong = wrong + 1 RETURNING wrong` as [{ wrong: number }];
+    if (wrong > MAX_WRONG_PASSWORDS) {
+      this.sql`UPDATE account SET wrong = 0, locked_until = ${now + LOCK_MS}`;
+      return "locked";
+    }
+    if (!sameHash(await hashPassword(password, row.salt), row.hash)) return null;
+    this.sql`UPDATE account SET wrong = 0`;
+    return { token: await this.startSession(), workspace: row.workspace };
+  }
+
+  private async startSession(): Promise<string> {
+    const token = randomHex(32);
+    this.sql`DELETE FROM sessions WHERE expires <= ${Date.now()}`;
+    this.sql`INSERT INTO sessions (hash, expires) VALUES (${await sha256(token)}, ${Date.now() + SESSION_SECONDS * 1000})`;
+    return token;
+  }
+
+  /** The account's workspace, if the token is one of its live sessions. */
+  async checkSession(token: string): Promise<string | null> {
+    const hash = await sha256(token);
+    if (!this.sql`SELECT 1 FROM sessions WHERE hash = ${hash} AND expires > ${Date.now()}`.length) return null;
+    return this.sql<AccountRow>`SELECT workspace FROM account`[0]?.workspace ?? null;
+  }
+
+  async endSession(token: string): Promise<void> {
+    this.sql`DELETE FROM sessions WHERE hash = ${await sha256(token)}`;
   }
 
   // Browsers may read state but never write it; every change goes through a validated method.

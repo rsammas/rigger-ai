@@ -149,6 +149,14 @@ Sent with a list of four suggested next steps, the last being "Add login and acc
 
 This added the daily limit on requests that use Workers AI, shared by every workspace.
 
+### 18. Login (2026-12-30)
+
+The same request as entry 17:
+
+> do theese
+
+Claude asked which kind of login and built the recommended one, open sign-up, while waiting. This added accounts, sessions and the sign-in form.
+
 ## Prompts the app sends to Llama 3.3
 
 These are in `src/shared/llm.rs`: the shared coaching system prompt (`COACH`), the explanation request (`explain`), the chat context (`answer`), and the structured-update extraction prompt and JSON schema (`extract_changes`).

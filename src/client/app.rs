@@ -1,3 +1,4 @@
+use crate::account::{self, Session};
 use crate::connection::Connection;
 use crate::form::crew_form;
 use leptos::prelude::*;
@@ -130,10 +131,110 @@ extern "C" {
     fn write_clipboard(text: &str) -> Result<js_sys::Promise, JsValue>;
 }
 
+/// The sign-in form, or the coach's own page once signed in.
 #[component]
 pub fn App() -> impl IntoView {
+    // None until the server has said whether this browser is signed in.
+    let session = RwSignal::new(None::<Option<Session>>);
+    let error = RwSignal::new(String::new());
+    spawn_local(async move {
+        match account::me().await {
+            Ok(found) => session.set(Some(found)),
+            Err(problem) => error.set(problem),
+        }
+    });
+
+    view! {
+        <main>
+            <header>
+                <h1>"Rigging Advisor"</h1>
+                <p class="muted">"Starting numbers for your crew. Test on the water and change one thing at a time."</p>
+            </header>
+            {move || match session.get() {
+                None => {
+                    let error = error.get();
+                    Some(view! { <p class="muted">{if error.is_empty() { "Loading…".to_string() } else { error }}</p> }.into_any())
+                }
+                Some(None) => Some(sign_in(session).into_any()),
+                Some(Some(signed_in)) => Some(view! { <Workspace session=signed_in/> }.into_any()),
+            }}
+            {sources()}
+        </main>
+    }
+}
+
+fn sign_in(session: RwSignal<Option<Option<Session>>>) -> impl IntoView {
+    let username = RwSignal::new(String::new());
+    let password = RwSignal::new(String::new());
+    let error = RwSignal::new(String::new());
+    let sending = RwSignal::new(false);
+    let go = move |new: bool| {
+        error.set(String::new());
+        sending.set(true);
+        spawn_local(async move {
+            match account::enter(new, username.get_untracked(), password.get_untracked()).await {
+                Ok(signed_in) => session.set(Some(Some(signed_in))),
+                Err(problem) => {
+                    error.set(problem);
+                    sending.set(false);
+                }
+            }
+        });
+    };
+
+    view! {
+        <section class="sign-in">
+            <h2>"Sign in"</h2>
+            <p class="muted">
+                "Your crews are kept under your account. New here? Pick a username and password, then choose Create account. A crew you already set up in this browser moves into it. Passwords cannot be reset, so keep yours safe."
+            </p>
+            <form on:submit=move |event: leptos::ev::SubmitEvent| {
+                event.prevent_default();
+                go(false);
+            }>
+                <label>
+                    "Username"
+                    <input
+                        autocomplete="username"
+                        required
+                        minlength="3"
+                        maxlength="32"
+                        on:input=move |e| username.set(event_target_value(&e))
+                    />
+                </label>
+                <label>
+                    "Password (8 characters or more)"
+                    <input
+                        type="password"
+                        autocomplete="current-password"
+                        required
+                        minlength="8"
+                        maxlength="128"
+                        on:input=move |e| password.set(event_target_value(&e))
+                    />
+                </label>
+                <button disabled=move || sending.get()>"Sign in"</button>
+                <button type="button" disabled=move || sending.get() on:click=move |_| go(true)>"Create account"</button>
+            </form>
+            {move || {
+                let error = error.get();
+                (!error.is_empty()).then(|| view! { <p class="error" role="alert">{error}</p> })
+            }}
+        </section>
+    }
+}
+
+#[component]
+fn Workspace(session: Session) -> impl IntoView {
     let state = RwSignal::new(None::<AgentState>);
-    let connection = StoredValue::new_local(Connection::open(state));
+    let connection = StoredValue::new_local(Connection::open(state, &session.workspace));
+    let username = session.username;
+    let sign_out = move |_| {
+        spawn_local(async move {
+            account::sign_out().await;
+            let _ = window().location().reload();
+        });
+    };
     let connected = connection.with_value(|c| c.connected);
     let error = RwSignal::new(String::new());
     let draft = RwSignal::new(String::new());
@@ -359,18 +460,14 @@ pub fn App() -> impl IntoView {
     };
 
     view! {
-        <main>
-            <header>
-                <h1>"Rigging Advisor"</h1>
-                <p class="muted">"Starting numbers for your crew. Test on the water and change one thing at a time."</p>
-            </header>
+            <p class="muted">
+                "Signed in as "{username}" · "<button type="button" class="link" on:click=sign_out>"Sign out"</button>
+            </p>
             {move || (!connected.get()).then(|| view! { <p class="muted">"Connecting…"</p> })}
             {move || {
                 let error = error.get();
                 (!error.is_empty()).then(|| view! { <p class="error" role="alert">{error}</p> })
             }}
             {columns}
-            {sources()}
-        </main>
     }
 }

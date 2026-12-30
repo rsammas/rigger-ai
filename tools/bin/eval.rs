@@ -8,7 +8,7 @@ use std::io::Write;
 use std::process::ExitCode;
 use std::thread::sleep;
 use std::time::Duration;
-use tools::agent_client::{AgentClient, random_workspace};
+use tools::agent_client::{AgentClient, sign_up};
 use tools::eval_checks::{Check, invented_numbers, is_fallback, score, word_count};
 
 const WAIT: Duration = Duration::from_secs(180);
@@ -115,7 +115,7 @@ fn main() -> ExitCode {
         eprintln!("Give the app's URL");
         return ExitCode::FAILURE;
     };
-    let client = match AgentClient::connect(&url, &random_workspace()) {
+    let client = match sign_up(&url).and_then(|account| AgentClient::connect(&url, &account)) {
         Ok(client) => client,
         Err(error) => {
             eprintln!("{error}");

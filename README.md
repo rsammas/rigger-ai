@@ -9,7 +9,7 @@ An AI assistant that gives rowing coaches starting rigging numbers for a crew, e
 | LLM | Llama 3.3 70B on Workers AI (`src/shared/llm.rs`) |
 | Workflow / coordination | Cloudflare Workflows (`src/server/workflow.ts`) coordinated by an agent on the [Cloudflare Agents SDK](https://developers.cloudflare.com/agents/) (`src/server/agent.ts`) |
 | User input via chat | Form and chat over a WebSocket, served as Workers static assets (`src/client`) |
-| Memory / state | Agent (Durable Object) state, synced to the browser, plus SQLite history, one per coach workspace |
+| Memory / state | Agent (Durable Object) state, synced to the browser, plus SQLite history, one crew workspace per account |
 
 Workers static assets is used in place of Pages, so the UI and API deploy as one Worker.
 
@@ -68,13 +68,17 @@ GitHub Actions runs all of these checks on every pull request (`.github/workflow
 
 ## Try it
 
-Enter an 8+, men, open, club, Smoothie blade, current spread 85, inboard 115, length 376, 2k of 6:30. Press **Recommend rigging**. Then type "The load felt heavy today" in the chat.
+Choose a username and password, then **Create account**. Enter an 8+, men, open, club, Smoothie blade, current spread 85, inboard 115, length 376, 2k of 6:30. Press **Recommend rigging**. Then type "The load felt heavy today" in the chat.
 
 ## Keeping a crew
 
 - **Crew code.** After a recommendation, the page shows a code that holds what you entered about the crew. Save it, paste it back later, change what is different, and save the new one. The code is decoded in the browser and checked like the form. It is encoded, not encrypted, so it can be read by anyone you give it to.
 - **New chat** clears the conversation and keeps the crew, its numbers and its history. **Erase memory** removes all of them.
 - **Red numbers.** Current-rig fields you leave blank show the rules' recommended value in red, marked “(AI)”. They are never treated as measurements of your boat unless you type over them.
+
+## Accounts
+
+A coach creates an account with a username and password, and only that account can reach its crew. A crew set up before accounts existed moves into the account created in the same browser. Passwords are stored as salted PBKDF2 hashes, the session is an `HttpOnly` cookie that lasts 30 days, and ten wrong passwords lock the account for 15 minutes (`src/server/auth.ts`, `src/server/agent.ts`).
 
 ## Adding features
 
@@ -113,6 +117,6 @@ Each adjustment in the UI is labelled. These need a coach's judgment:
 - No mixed crews, coxed pairs or per-seat plans.
 - Shell make and model are recorded, but no manufacturer data is built in. Enter the hull's weight range to get a fit warning.
 - Masters use one masters column regardless of level.
-- There is no login. A random workspace id in the browser is what keeps one coach's data apart. Add authentication before wide release.
+- Anyone can create an account. Signing in keeps one coach's crews private; it does not restrict who may use the app. There is no password reset (a saved crew code brings the settings back), no way to delete an account (**Erase memory** removes its crew data).
 - Each workspace can make 60 requests an hour, and the whole app 150 requests a day that use Workers AI (`src/server/agent.ts`; the `DAILY_AI_LIMIT` variable overrides it). Past the daily limit the rigging numbers and plain load and 2k reports still work, without the model's explanations and answers. It resets at midnight UTC. Anyone can use up the day's requests, so it limits cost, not access.
 - Chat input only. Voice is not implemented.
